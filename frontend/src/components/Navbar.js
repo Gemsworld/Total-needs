@@ -2,7 +2,8 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../App';
 import { Button } from './ui/button';
-import { Search, User, LogOut } from 'lucide-react';
+import { User, LogOut } from 'lucide-react';
+import { LogoWithText } from './Logo';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -22,11 +23,8 @@ export default function Navbar() {
     <nav className="bg-white border-b border-border sticky top-0 z-50 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          <Link to="/" className="flex items-center space-x-2">
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-xl">TN</span>
-            </div>
-            <span className="text-xl font-heading font-bold text-primary">TOTAL NEEDS</span>
+          <Link to="/">
+            <LogoWithText />
           </Link>
 
           <div className="flex items-center space-x-4">

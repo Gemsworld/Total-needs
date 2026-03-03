@@ -7,11 +7,65 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { toast } from 'sonner';
 
-const categories = [
-  { name: 'Barber', icon: Scissors, image: 'https://images.unsplash.com/photo-1653758265969-b048bb0b328a' },
-  { name: 'Plumber', icon: Wrench, image: 'https://images.unsplash.com/photo-1652990550645-c1fc90691ed2' },
-  { name: 'Restaurant', icon: Utensils, image: 'https://images.unsplash.com/photo-1665332195309-9d75071138f0' },
-  { name: 'Mechanic', icon: Hammer, image: 'https://images.unsplash.com/photo-1708745427274-d5de5122fd57' },
+const categoryGroups = [
+  {
+    title: 'HOME REPAIRS & MAINTENANCE',
+    items: [
+      { name: 'Plumbing', icon: Wrench, image: 'https://images.unsplash.com/photo-1652990550645-c1fc90691ed2' },
+      { name: 'Electrical Repairs', icon: Hammer, image: 'https://images.unsplash.com/photo-1621905251918-48416bd8575a' },
+      { name: 'Carpentry', icon: Hammer, image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c' },
+      { name: 'House Cleaning', icon: Hammer, image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952' },
+      { name: 'Painting', icon: Hammer, image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828' },
+      { name: 'AC & Refrigerator Repair', icon: Wrench, image: 'https://images.unsplash.com/photo-1635274594959-c0e40eb00cab' },
+      { name: 'Generator Repair', icon: Wrench, image: 'https://images.unsplash.com/photo-1513828583688-c52646db42da' },
+    ]
+  },
+  {
+    title: 'PERSONAL CARE & LIFESTYLE',
+    items: [
+      { name: 'Hairdressing', icon: Scissors, image: 'https://images.unsplash.com/photo-1560066984-138dadb4c035' },
+      { name: 'Barbing', icon: Scissors, image: 'https://images.unsplash.com/photo-1653758265969-b048bb0b328a' },
+      { name: 'Makeup Services', icon: Scissors, image: 'https://images.unsplash.com/photo-1487412912498-0447578fcca8' },
+      { name: 'Fitness Training', icon: Hammer, image: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b' },
+    ]
+  },
+  {
+    title: 'TECH & DIGITAL SERVICES',
+    items: [
+      { name: 'Graphic Design', icon: Hammer, image: 'https://images.unsplash.com/photo-1626785774625-ddcddc3445e9' },
+      { name: 'Web Development', icon: Hammer, image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085' },
+      { name: 'Mobile App Development', icon: Hammer, image: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c' },
+      { name: 'Video Editing', icon: Hammer, image: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d' },
+      { name: 'UI/UX Design', icon: Hammer, image: 'https://images.unsplash.com/photo-1559028012-481c04fa702d' },
+      { name: 'Data Analysis', icon: Hammer, image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71' },
+      { name: 'Virtual Assistant', icon: Hammer, image: 'https://images.unsplash.com/photo-1553877522-43269d4ea984' },
+      { name: 'Social Media Management', icon: Hammer, image: 'https://images.unsplash.com/photo-1611162617474-5b21e879e113' },
+    ]
+  },
+  {
+    title: 'AUTO & MECHANICAL SERVICES',
+    items: [
+      { name: 'Car Mechanic', icon: Wrench, image: 'https://images.unsplash.com/photo-1708745427274-d5de5122fd57' },
+      { name: 'Auto Electrician', icon: Wrench, image: 'https://images.unsplash.com/photo-1487754180451-c456f719a1fc' },
+      { name: 'Car Wash & Detailing', icon: Hammer, image: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785' },
+    ]
+  },
+  {
+    title: 'EDUCATION & TRAINING',
+    items: [
+      { name: 'Home Tutor', icon: Hammer, image: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b' },
+      { name: 'Online Tutor', icon: Hammer, image: 'https://images.unsplash.com/photo-1516534775068-ba3e7458af70' },
+      { name: 'Driving Instructor', icon: Hammer, image: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d' },
+    ]
+  },
+  {
+    title: 'EVENTS & HOSPITALITY',
+    items: [
+      { name: 'Event Planner', icon: Utensils, image: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3' },
+      { name: 'Catering Services', icon: Utensils, image: 'https://images.unsplash.com/photo-1665332195309-9d75071138f0' },
+      { name: 'Photography & Videography', icon: Hammer, image: 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e' },
+    ]
+  },
 ];
 
 export default function LandingPage() {
@@ -161,35 +215,43 @@ export default function LandingPage() {
           <p className="text-lg text-muted-foreground">Explore services by category</p>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {categories.map((cat, index) => {
-            const Icon = cat.icon;
-            return (
-              <button
-                key={index}
-                onClick={() => {
-                  setKeyword(cat.name);
-                  setShowLocation(true);
-                }}
-                className="group relative overflow-hidden rounded-xl bg-card border border-border shadow-sm hover:shadow-lg transition-all duration-300"
-                data-testid={`category-${cat.name.toLowerCase()}`}
-              >
-                <div className="aspect-square relative">
-                  <img
-                    src={cat.image}
-                    alt={cat.name}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
-                    <Icon className="w-10 h-10 mb-2" />
-                    <span className="text-lg font-semibold">{cat.name}</span>
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        {categoryGroups.map((group, groupIndex) => (
+          <div key={groupIndex} className="mb-12">
+            <h3 className="text-xl md:text-2xl font-heading font-semibold mb-6 text-primary">
+              {group.title}
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+              {group.items.map((cat, index) => {
+                const Icon = cat.icon;
+                return (
+                  <button
+                    key={index}
+                    onClick={() => {
+                      setKeyword(cat.name);
+                      setShowLocation(true);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="group relative overflow-hidden rounded-xl bg-card border border-border shadow-sm hover:shadow-lg transition-all duration-300"
+                    data-testid={`category-${cat.name.toLowerCase().replace(/\s+/g, '-')}`}
+                  >
+                    <div className="aspect-[4/3] relative">
+                      <img
+                        src={cat.image}
+                        alt={cat.name}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-white px-2">
+                        <Icon className="w-8 h-8 mb-2" />
+                        <span className="text-sm md:text-base font-semibold text-center">{cat.name}</span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className="bg-secondary/50 py-16 md:py-24">

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Facebook, Twitter, Instagram, Mail } from 'lucide-react';
+import { LogoWithText } from './Logo';
 
 export default function Footer() {
   return (
@@ -7,7 +8,9 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div>
-            <h3 className="text-xl font-heading font-bold mb-4">TOTAL NEEDS</h3>
+            <div className="mb-4">
+              <LogoWithText className="[&>div>div]:text-white [&>div>span]:text-white" showTagline />
+            </div>
             <p className="text-sm text-slate-400">Connecting Nigeria with trusted local vendors and artisans.</p>
           </div>
           <div>

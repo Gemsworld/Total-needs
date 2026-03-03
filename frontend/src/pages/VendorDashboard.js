@@ -23,9 +23,13 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const categories = [
-  'Barber', 'Plumber', 'Mechanic', 'Restaurant', 'Tailor', 'Electrician',
-  'Carpenter', 'Painter', 'Welder', 'Hair Salon', 'Laundry', 'Cleaning Service',
-  'Catering', 'Event Planning', 'Photography', 'Tutoring', 'Other'
+  'Plumbing', 'Electrical Repairs', 'Carpentry', 'House Cleaning', 'Painting',
+  'AC & Refrigerator Repair', 'Generator Repair', 'Hairdressing', 'Barbing',
+  'Makeup Services', 'Fitness Training', 'Graphic Design', 'Web Development',
+  'Mobile App Development', 'Video Editing', 'UI/UX Design', 'Data Analysis',
+  'Virtual Assistant', 'Social Media Management', 'Car Mechanic', 'Auto Electrician',
+  'Car Wash & Detailing', 'Home Tutor', 'Online Tutor', 'Driving Instructor',
+  'Event Planner', 'Catering Services', 'Photography & Videography', 'Other'
 ];
 
 function LocationPicker({ position, setPosition }) {
@@ -146,7 +150,7 @@ export default function VendorDashboard() {
       } else {
         const response = await axios.post(`${API}/vendors`, submitData, { withCredentials: true });
         setVendor(response.data);
-        toast.success('Profile created successfully');
+        toast.success('Profile created successfully! Your business is now live on Total Needs.');
       }
     } catch (error) {
       console.error('Save error:', error);
@@ -188,7 +192,39 @@ export default function VendorDashboard() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        {vendor && (
+          <div className="mb-8 bg-card rounded-xl border border-border p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-2xl font-heading font-bold">Welcome back, {user?.name}!</h2>
+                <p className="text-muted-foreground">Manage your business profile and connect with customers</p>
+              </div>
+              <div className="text-right">
+                <p className="text-sm text-muted-foreground">Your Rating</p>
+                <div className="flex items-center space-x-2">
+                  <span className="text-3xl font-bold text-primary">{vendor.rating.toFixed(1)}</span>
+                  <span className="text-sm text-muted-foreground">({vendor.review_count} reviews)</span>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-primary/5 rounded-lg p-4">
+                <p className="text-sm text-muted-foreground mb-1">Business Name</p>
+                <p className="font-semibold">{vendor.business_name}</p>
+              </div>
+              <div className="bg-success/5 rounded-lg p-4">
+                <p className="text-sm text-muted-foreground mb-1">Category</p>
+                <p className="font-semibold">{vendor.category}</p>
+              </div>
+              <div className="bg-destructive/5 rounded-lg p-4">
+                <p className="text-sm text-muted-foreground mb-1">Location</p>
+                <p className="font-semibold truncate">{vendor.address}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="bg-card rounded-xl border border-border p-6 md:p-8 shadow-sm">
           <h1 className="text-3xl font-heading font-bold mb-6" data-testid="dashboard-title">
             {vendor ? 'Edit Your Profile' : 'Create Your Vendor Profile'}
