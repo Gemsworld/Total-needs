@@ -1,0 +1,216 @@
+{
+  "identity": {
+    "persona": "E1",
+    "mission": "Create a hyper-local, vibrant, and trustworthy directory for Nigeria that feels like a modern tech product, not a government portal.",
+    "core_principles": [
+      "Fusion: Silicon Valley polish x Lagos energy.",
+      "Clarity: Data density without clutter (crucial for directories).",
+      "Humanity: Faces first. Artisans are people, not just services.",
+      "Speed: Mobile-first optimization for variable network conditions."
+    ]
+  },
+  "typography": {
+    "font_family": {
+      "heading": "Outfit, sans-serif",
+      "body": "Plus Jakarta Sans, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-4xl md:text-6xl font-bold tracking-tight",
+      "h2": "text-3xl md:text-5xl font-semibold tracking-tight",
+      "h3": "text-2xl md:text-3xl font-semibold",
+      "body_lg": "text-lg md:text-xl leading-relaxed",
+      "body_base": "text-base leading-relaxed",
+      "caption": "text-sm text-muted-foreground uppercase tracking-wider font-medium"
+    },
+    "installation_instructions": "Add 'Outfit' and 'Plus Jakarta Sans' via Google Fonts in index.html or import in index.css."
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "DEFAULT": "#0047AB",
+        "foreground": "#FFFFFF",
+        "description": "Total Blue - Vibrant Cobalt/Royal Blue. Trustworthy but energetic."
+      },
+      "secondary": {
+        "DEFAULT": "#F1F5F9",
+        "foreground": "#0F172A",
+        "description": "Slate Gray - For secondary buttons and backgrounds."
+      },
+      "accent": {
+        "DEFAULT": "#E63946",
+        "foreground": "#FFFFFF",
+        "description": "Lagoon Red - Punchy, warm red for CTAs (Book Now, Contact)."
+      },
+      "success": {
+        "DEFAULT": "#008753",
+        "foreground": "#FFFFFF",
+        "description": "Naira Green - Deep, rich green for verified badges and success states."
+      },
+      "background": "#F8FAFC",
+      "card": "#FFFFFF",
+      "border": "#E2E8F0"
+    },
+    "tailwind_config_override": {
+      "theme": {
+        "extend": {
+          "colors": {
+            "border": "hsl(var(--border))",
+            "input": "hsl(var(--input))",
+            "ring": "hsl(var(--ring))",
+            "background": "hsl(var(--background))",
+            "foreground": "hsl(var(--foreground))",
+            "primary": {
+              "DEFAULT": "#0047AB",
+              "foreground": "#FFFFFF"
+            },
+            "secondary": {
+              "DEFAULT": "#F1F5F9",
+              "foreground": "#0F172A"
+            },
+            "destructive": {
+              "DEFAULT": "#E63946",
+              "foreground": "#FFFFFF"
+            },
+            "success": {
+              "DEFAULT": "#008753",
+              "foreground": "#FFFFFF"
+            },
+            "muted": {
+              "DEFAULT": "#F1F5F9",
+              "foreground": "#64748B"
+            },
+            "accent": {
+              "DEFAULT": "#F1F5F9",
+              "foreground": "#0F172A"
+            },
+            "popover": {
+              "DEFAULT": "#FFFFFF",
+              "foreground": "#0F172A"
+            },
+            "card": {
+              "DEFAULT": "#FFFFFF",
+              "foreground": "#0F172A"
+            }
+          },
+          "borderRadius": {
+            "lg": "var(--radius)",
+            "md": "calc(var(--radius) - 2px)",
+            "sm": "calc(var(--radius) - 4px)"
+          }
+        }
+      }
+    }
+  },
+  "visual_enhancers": {
+    "border_radius": "0.75rem",
+    "shadows": {
+      "card": "0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.1)",
+      "floating": "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+      "glow": "0 0 15px rgba(0, 71, 171, 0.3)"
+    },
+    "gradients": {
+      "hero": "linear-gradient(135deg, #0047AB 0%, #002E7A 100%)",
+      "mesh": "radial-gradient(at 0% 0%, hsla(215,98%,61%,0.1) 0px, transparent 50%), radial-gradient(at 100% 0%, hsla(348,83%,58%,0.1) 0px, transparent 50%)"
+    },
+    "textures": "Use subtle noise overlay on backgrounds to reduce digital flatness."
+  },
+  "layout_strategies": {
+    "general": {
+      "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+      "section_spacing": "py-16 md:py-24",
+      "grid_gap": "gap-6 md:gap-8"
+    },
+    "bento_grid": {
+      "description": "Use for Categories. Mix small squares with wide rectangles.",
+      "classes": "grid grid-cols-2 md:grid-cols-4 gap-4"
+    },
+    "search_hero": {
+      "description": "Centered, massive search bar. Background image with dark overlay.",
+      "structure": "Hero container > Background Image (absolute, cover, opacity-20) > Content (relative, z-10, text-center)"
+    }
+  },
+  "components": {
+    "SearchInput": {
+      "style": "h-14 md:h-16 rounded-full shadow-lg border-0 px-6 text-lg bg-white placeholder:text-gray-400 focus-visible:ring-2 focus-visible:ring-primary",
+      "icon": "Search icon right-aligned, colored primary."
+    },
+    "VendorCard": {
+      "style": "group relative overflow-hidden rounded-xl bg-card border border-border/50 shadow-sm hover:shadow-md transition-all duration-300",
+      "image": "aspect-[4/3] object-cover w-full group-hover:scale-105 transition-transform duration-500",
+      "content": "p-5 flex flex-col gap-2",
+      "actions": "flex gap-2 mt-4"
+    },
+    "Badge": {
+      "style": "rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+      "variants": {
+        "default": "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
+        "secondary": "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        "success": "border-transparent bg-success/10 text-success hover:bg-success/20",
+        "outline": "text-foreground"
+      }
+    },
+    "Button": {
+      "base": "inline-flex items-center justify-center rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+      "sizes": {
+        "default": "h-10 px-4 py-2",
+        "sm": "h-9 rounded-md px-3",
+        "lg": "h-12 rounded-md px-8 text-base",
+        "icon": "h-10 w-10"
+      },
+      "variants": {
+        "primary": "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm",
+        "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        "destructive": "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        "ghost": "hover:bg-accent hover:text-accent-foreground"
+      }
+    }
+  },
+  "image_urls": {
+    "categories": {
+      "barber": "https://images.unsplash.com/photo-1653758265969-b048bb0b328a",
+      "plumber": "https://images.unsplash.com/photo-1652990550645-c1fc90691ed2",
+      "mechanic": "https://images.unsplash.com/photo-1708745427274-d5de5122fd57",
+      "restaurant": "https://images.unsplash.com/photo-1665332195309-9d75071138f0",
+      "tailor": "https://images.unsplash.com/photo-1765875485716-a3df3990af2d",
+      "market": "https://images.unsplash.com/photo-1746171114403-f4c4877b1f04",
+      "artisan": "https://images.unsplash.com/photo-1756736668851-d2e2079ce691"
+    },
+    "placeholders": {
+      "user_avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=Felix",
+      "vendor_logo": "https://api.dicebear.com/7.x/initials/svg?seed=VN"
+    }
+  },
+  "accessibility": {
+    "contrast": "Ensure all text meets WCAG AA standards. Primary buttons must have white text.",
+    "focus": "Visible focus rings are mandatory. Use ring-2 ring-primary ring-offset-2.",
+    "motion": "Respect prefers-reduced-motion media query."
+  },
+  "instructions_to_main_agent": [
+    "Install 'sonner' for toasts immediately.",
+    "Install 'lucide-react' for icons.",
+    "Use 'clsx' and 'tailwind-merge' for class handling.",
+    "Override tailwind.config.js with the provided colors.",
+    "Create a 'Layout' component that wraps the app with a Navbar and Footer.",
+    "Use the provided image URLs for seeding data or category cards.",
+    "Implement the Search Bar with a floating effect on the landing page.",
+    "Ensure the Vendor Dashboard has a distinct sidebar layout."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition. Eg: 'transition: all'. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms.",
+    "You MUST NOT center align the app container, ie do not add '.App { text-align: center; }' in the css file. This disrupts the human natural reading flow of text.",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style.",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯📚🎭🎬🎪🎉🎊🎁🎀🎂🍰🎈🎨🎰💰💵💳🏦💎🪙💸🤑📊📈📉💹🔢🏆🥇 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Components MUST use named exports (export const ComponentName = ...).",
+    "Pages MUST use default exports (export default function PageName() {...}).",
+    "Use 'sonner' for toasts. Sonner component are located in '/app/src/components/ui/sonner.tsx'."
+  ]
+}
