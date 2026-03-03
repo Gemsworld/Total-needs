@@ -66,6 +66,10 @@ export default function VendorDetail() {
   const handleChat = () => {
     if (!user) {
       toast.error('Please login to send messages');
+      const redirectUrl = window.location.origin + '/dashboard';
+      setTimeout(() => {
+        window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+      }, 1000);
       return;
     }
     navigate(`/chat/${vendor.user_id}`);
