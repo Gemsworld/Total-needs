@@ -10,7 +10,7 @@ import { Textarea } from '../components/ui/textarea';
 import { Label } from '../components/ui/label';
 import Navbar from '../components/Navbar';
 import { toast } from 'sonner';
-import { Plus, X, Save, MapPin } from 'lucide-react';
+import { Plus, X, Save, MapPin, Star, Eye, MessageCircle, TrendingUp, Calendar, DollarSign } from 'lucide-react';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -189,46 +189,138 @@ export default function VendorDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50">
       <Navbar />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {vendor && (
-          <div className="mb-8 bg-card rounded-xl border border-border p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-2xl font-heading font-bold">Welcome back, {user?.name}!</h2>
-                <p className="text-muted-foreground">Manage your business profile and connect with customers</p>
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-muted-foreground">Your Rating</p>
-                <div className="flex items-center space-x-2">
-                  <span className="text-3xl font-bold text-primary">{vendor.rating.toFixed(1)}</span>
-                  <span className="text-sm text-muted-foreground">({vendor.review_count} reviews)</span>
+          <div className="mb-8">
+            <div className="bg-gradient-to-br from-primary via-blue-700 to-blue-900 rounded-3xl p-8 md:p-10 shadow-2xl text-white relative overflow-hidden">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.1),transparent_50%)]"></div>
+              <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
+              
+              <div className="relative z-10">
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6">
+                  <div>
+                    <h2 className="text-3xl md:text-4xl font-heading font-bold mb-2">Welcome back, {user?.name}!</h2>
+                    <p className="text-white/80 text-lg">Manage your business profile and connect with customers</p>
+                  </div>
+                  <div className="mt-4 md:mt-0 text-center md:text-right">
+                    <p className="text-sm text-white/70 mb-1">Your Rating</p>
+                    <div className="flex items-center space-x-2">
+                      <Star className="w-6 h-6 fill-yellow-400 text-yellow-400" />
+                      <span className="text-4xl font-bold">{vendor.rating.toFixed(1)}</span>
+                      <span className="text-white/70">({vendor.review_count})</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-5 border border-white/20 hover:bg-white/15 transition-all">
+                    <div className="flex items-center space-x-3 mb-2">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center">
+                        <Eye className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold">324</p>
+                        <p className="text-xs text-white/70">Profile Views</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-5 border border-white/20 hover:bg-white/15 transition-all">
+                    <div className="flex items-center space-x-3 mb-2">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center">
+                        <MessageCircle className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold">23</p>
+                        <p className="text-xs text-white/70">New Messages</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-5 border border-white/20 hover:bg-white/15 transition-all">
+                    <div className="flex items-center space-x-3 mb-2">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center">
+                        <Calendar className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold">12</p>
+                        <p className="text-xs text-white/70">Bookings</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-5 border border-white/20 hover:bg-white/15 transition-all">
+                    <div className="flex items-center space-x-3 mb-2">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center">
+                        <TrendingUp className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold">+45%</p>
+                        <p className="text-xs text-white/70">Growth</p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-primary/5 rounded-lg p-4">
-                <p className="text-sm text-muted-foreground mb-1">Business Name</p>
-                <p className="font-semibold">{vendor.business_name}</p>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+              <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-gray-800">Business Info</h3>
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <MapPin className="w-5 h-5 text-primary" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">Business Name</p>
+                  <p className="font-semibold text-gray-800">{vendor.business_name}</p>
+                </div>
               </div>
-              <div className="bg-success/5 rounded-lg p-4">
-                <p className="text-sm text-muted-foreground mb-1">Category</p>
-                <p className="font-semibold">{vendor.category}</p>
+
+              <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-gray-800">Category</h3>
+                  <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
+                    <Star className="w-5 h-5 text-success" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">Service Type</p>
+                  <p className="font-semibold text-gray-800">{vendor.category}</p>
+                </div>
               </div>
-              <div className="bg-destructive/5 rounded-lg p-4">
-                <p className="text-sm text-muted-foreground mb-1">Location</p>
-                <p className="font-semibold truncate">{vendor.address}</p>
+
+              <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-gray-800">Location</h3>
+                  <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
+                    <MapPin className="w-5 h-5 text-destructive" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">Address</p>
+                  <p className="font-semibold text-gray-800 line-clamp-2">{vendor.address}</p>
+                </div>
               </div>
             </div>
           </div>
         )}
 
-        <div className="bg-card rounded-xl border border-border p-6 md:p-8 shadow-sm">
-          <h1 className="text-3xl font-heading font-bold mb-6" data-testid="dashboard-title">
-            {vendor ? 'Edit Your Profile' : 'Create Your Vendor Profile'}
-          </h1>
+        <div className="bg-white rounded-3xl border border-gray-100 p-6 md:p-10 shadow-xl">
+          <div className="flex items-center justify-between mb-8">
+            <h1 className="text-3xl md:text-4xl font-heading font-bold" data-testid="dashboard-title">
+              {vendor ? 'Edit Your Profile' : 'Create Your Vendor Profile'}
+            </h1>
+            {vendor && (
+              <div className="px-4 py-2 bg-success/10 rounded-full">
+                <span className="text-sm font-semibold text-success">✓ Profile Active</span>
+              </div>
+            )}
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>

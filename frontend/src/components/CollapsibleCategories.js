@@ -166,7 +166,7 @@ export default function CollapsibleCategories({ onCategoryClick }) {
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
                           className=\"group relative\"
-                          data-testid={`category-${cat.name.toLowerCase().replace(/\\s+/g, '-')}`}
+                          data-testid={`category-${cat.name.toLowerCase().replace(/\s+/g, '-')}`}
                         >
                           <div className=\"relative bg-white rounded-xl p-4 md:p-5 shadow-sm hover:shadow-md transition-all duration-300 border border-gray-100 hover:border-primary/20 transform hover:-translate-y-1\">
                             <div className=\"flex flex-col items-center\">
