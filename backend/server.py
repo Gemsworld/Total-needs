@@ -254,6 +254,16 @@ async def get_optional_user(request: Request) -> Optional[User]:
     except HTTPException:
         return None
 
+# Admin emails - can be configured via environment variable
+ADMIN_EMAILS = os.environ.get('ADMIN_EMAILS', 'admin@totalneeds.ng').split(',')
+
+async def get_admin_user(request: Request) -> User:
+    """Verify that the current user is an admin"""
+    user = await get_current_user(request)
+    if user.role != "admin" and user.email not in ADMIN_EMAILS:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
+
 def calculate_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     R = 6371
     lat1_rad, lon1_rad = math.radians(lat1), math.radians(lon1)
@@ -1096,6 +1106,311 @@ async def websocket_endpoint(websocket: WebSocket, user_id: str):
     except Exception as e:
         logger.error(f"WebSocket error for {user_id}: {e}")
         manager.disconnect(user_id)
+
+# ============================================
+# ADMIN ROUTES
+# ============================================
+
+@api_router.get("/admin/stats")
+async def get_admin_stats(admin: User = Depends(get_admin_user)):
+    """Get admin dashboard statistics"""
+    total_vendors = await db.vendors.count_documents({})
+    verified_vendors = await db.vendors.count_documents({"verified": True})
+    pending_verifications = await db.verifications.count_documents({"status": "pending"})
+    total_users = await db.users.count_documents({})
+    total_reviews = await db.reviews.count_documents({})
+    total_bookings = await db.bookings.count_documents({})
+    
+    # Subscription breakdown
+    free_count = await db.users.count_documents({"subscription_plan": "free"})
+    premium_count = await db.users.count_documents({"subscription_plan": "premium"})
+    pro_count = await db.users.count_documents({"subscription_plan": "pro"})
+    
+    # Recent activity counts (last 7 days)
+    week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    recent_vendors = await db.vendors.count_documents({"created_at": {"$gte": week_ago}})
+    recent_reviews = await db.reviews.count_documents({"created_at": {"$gte": week_ago}})
+    recent_bookings = await db.bookings.count_documents({"created_at": {"$gte": week_ago}})
+    
+    return {
+        "total_vendors": total_vendors,
+        "verified_vendors": verified_vendors,
+        "pending_verifications": pending_verifications,
+        "total_users": total_users,
+        "total_reviews": total_reviews,
+        "total_bookings": total_bookings,
+        "subscriptions": {
+            "free": free_count,
+            "premium": premium_count,
+            "pro": pro_count
+        },
+        "recent_activity": {
+            "vendors": recent_vendors,
+            "reviews": recent_reviews,
+            "bookings": recent_bookings
+        }
+    }
+
+@api_router.get("/admin/verifications")
+async def get_all_verifications(
+    status: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 20,
+    admin: User = Depends(get_admin_user)
+):
+    """Get all verification requests with optional status filter"""
+    query = {}
+    if status:
+        query["status"] = status
+    
+    verifications = await db.verifications.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    # Enrich with vendor details
+    enriched = []
+    for v in verifications:
+        vendor = await db.vendors.find_one({"vendor_id": v["vendor_id"]}, {"_id": 0})
+        user = await db.users.find_one({"user_id": v["user_id"]}, {"_id": 0, "email": 1, "name": 1})
+        enriched.append({
+            **v,
+            "vendor": vendor,
+            "user": user
+        })
+    
+    total = await db.verifications.count_documents(query)
+    
+    return {
+        "verifications": enriched,
+        "total": total,
+        "skip": skip,
+        "limit": limit
+    }
+
+@api_router.put("/admin/verifications/{verification_id}")
+async def update_verification(
+    verification_id: str,
+    request: Request,
+    admin: User = Depends(get_admin_user)
+):
+    """Approve or reject a verification request"""
+    body = await request.json()
+    new_status = body.get("status")
+    notes = body.get("notes", "")
+    
+    if new_status not in ["approved", "rejected"]:
+        raise HTTPException(status_code=400, detail="Status must be 'approved' or 'rejected'")
+    
+    verification = await db.verifications.find_one({"verification_id": verification_id}, {"_id": 0})
+    if not verification:
+        raise HTTPException(status_code=404, detail="Verification not found")
+    
+    # Update verification status
+    await db.verifications.update_one(
+        {"verification_id": verification_id},
+        {"$set": {
+            "status": new_status,
+            "reviewed_by": admin.user_id,
+            "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            "admin_notes": notes
+        }}
+    )
+    
+    # If approved, update vendor verified status
+    if new_status == "approved":
+        await db.vendors.update_one(
+            {"vendor_id": verification["vendor_id"]},
+            {"$set": {"verified": True}}
+        )
+        
+        # Notify vendor
+        vendor_user = await db.users.find_one({"user_id": verification["user_id"]}, {"_id": 0})
+        if vendor_user and vendor_user.get("phone"):
+            await send_sms_notification(
+                vendor_user["phone"],
+                "Congratulations! Your Total Needs business profile has been verified."
+            )
+    
+    return {"message": f"Verification {new_status}", "verification_id": verification_id}
+
+@api_router.get("/admin/vendors")
+async def get_admin_vendors(
+    verified: Optional[bool] = None,
+    subscription: Optional[str] = None,
+    search: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 20,
+    admin: User = Depends(get_admin_user)
+):
+    """Get all vendors with filters for admin management"""
+    query = {}
+    
+    if verified is not None:
+        query["verified"] = verified
+    
+    if subscription:
+        query["subscription_plan"] = subscription
+    
+    if search:
+        query["$or"] = [
+            {"business_name": {"$regex": search, "$options": "i"}},
+            {"email": {"$regex": search, "$options": "i"}},
+            {"category": {"$regex": search, "$options": "i"}}
+        ]
+    
+    vendors = await db.vendors.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    total = await db.vendors.count_documents(query)
+    
+    return {
+        "vendors": vendors,
+        "total": total,
+        "skip": skip,
+        "limit": limit
+    }
+
+@api_router.put("/admin/vendors/{vendor_id}/verify")
+async def admin_toggle_verification(
+    vendor_id: str,
+    request: Request,
+    admin: User = Depends(get_admin_user)
+):
+    """Directly toggle vendor verification status (admin override)"""
+    body = await request.json()
+    verified = body.get("verified", False)
+    
+    vendor = await db.vendors.find_one({"vendor_id": vendor_id}, {"_id": 0})
+    if not vendor:
+        raise HTTPException(status_code=404, detail="Vendor not found")
+    
+    await db.vendors.update_one(
+        {"vendor_id": vendor_id},
+        {"$set": {"verified": verified}}
+    )
+    
+    # Log the action
+    await db.admin_logs.insert_one({
+        "log_id": f"log_{uuid.uuid4().hex[:12]}",
+        "admin_id": admin.user_id,
+        "action": "toggle_verification",
+        "target_type": "vendor",
+        "target_id": vendor_id,
+        "details": {"verified": verified},
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return {"message": f"Vendor verification set to {verified}", "vendor_id": vendor_id}
+
+@api_router.delete("/admin/vendors/{vendor_id}")
+async def admin_delete_vendor(vendor_id: str, admin: User = Depends(get_admin_user)):
+    """Delete a vendor profile (admin action)"""
+    vendor = await db.vendors.find_one({"vendor_id": vendor_id}, {"_id": 0})
+    if not vendor:
+        raise HTTPException(status_code=404, detail="Vendor not found")
+    
+    # Delete vendor and related data
+    await db.vendors.delete_one({"vendor_id": vendor_id})
+    await db.reviews.delete_many({"vendor_id": vendor_id})
+    await db.bookings.delete_many({"vendor_id": vendor_id})
+    await db.verifications.delete_many({"vendor_id": vendor_id})
+    
+    # Log the action
+    await db.admin_logs.insert_one({
+        "log_id": f"log_{uuid.uuid4().hex[:12]}",
+        "admin_id": admin.user_id,
+        "action": "delete_vendor",
+        "target_type": "vendor",
+        "target_id": vendor_id,
+        "details": {"business_name": vendor["business_name"]},
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return {"message": "Vendor deleted", "vendor_id": vendor_id}
+
+@api_router.get("/admin/users")
+async def get_admin_users(
+    role: Optional[str] = None,
+    search: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 20,
+    admin: User = Depends(get_admin_user)
+):
+    """Get all users for admin management"""
+    query = {}
+    
+    if role:
+        query["role"] = role
+    
+    if search:
+        query["$or"] = [
+            {"name": {"$regex": search, "$options": "i"}},
+            {"email": {"$regex": search, "$options": "i"}}
+        ]
+    
+    users = await db.users.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    total = await db.users.count_documents(query)
+    
+    return {
+        "users": users,
+        "total": total,
+        "skip": skip,
+        "limit": limit
+    }
+
+@api_router.put("/admin/users/{user_id}/role")
+async def admin_update_user_role(
+    user_id: str,
+    request: Request,
+    admin: User = Depends(get_admin_user)
+):
+    """Update a user's role (make admin, etc.)"""
+    body = await request.json()
+    new_role = body.get("role")
+    
+    if new_role not in ["vendor", "admin"]:
+        raise HTTPException(status_code=400, detail="Role must be 'vendor' or 'admin'")
+    
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    await db.users.update_one(
+        {"user_id": user_id},
+        {"$set": {"role": new_role}}
+    )
+    
+    # Log the action
+    await db.admin_logs.insert_one({
+        "log_id": f"log_{uuid.uuid4().hex[:12]}",
+        "admin_id": admin.user_id,
+        "action": "update_role",
+        "target_type": "user",
+        "target_id": user_id,
+        "details": {"new_role": new_role, "old_role": user.get("role")},
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return {"message": f"User role updated to {new_role}", "user_id": user_id}
+
+@api_router.get("/admin/logs")
+async def get_admin_logs(
+    skip: int = 0,
+    limit: int = 50,
+    admin: User = Depends(get_admin_user)
+):
+    """Get admin activity logs"""
+    logs = await db.admin_logs.find({}, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    total = await db.admin_logs.count_documents({})
+    
+    return {
+        "logs": logs,
+        "total": total,
+        "skip": skip,
+        "limit": limit
+    }
+
+@api_router.get("/admin/check")
+async def check_admin_status(current_user: User = Depends(get_current_user)):
+    """Check if the current user has admin privileges"""
+    is_admin = current_user.role == "admin" or current_user.email in ADMIN_EMAILS
+    return {"is_admin": is_admin, "email": current_user.email}
 
 # Include router
 app.include_router(api_router)

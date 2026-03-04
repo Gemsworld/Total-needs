@@ -11,6 +11,7 @@ import VendorDashboard from './pages/VendorDashboard';
 import ChatPage from './pages/ChatPage';
 import AuthCallback from './pages/AuthCallback';
 import LoginPage from './pages/LoginPage';
+import AdminDashboard from './pages/AdminDashboard';
 import { LanguageProvider } from './components/LanguageContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -104,6 +105,14 @@ function AppRouter() {
         element={
           <ProtectedRoute>
             <ChatPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute>
+            <AdminDashboard />
           </ProtectedRoute>
         }
       />
