@@ -97,56 +97,56 @@ export default function CollapsibleCategories({ onCategoryClick }) {
   };
 
   return (
-    <div className=\"max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28\">
-      <div className=\"text-center mb-16\">
-        <h2 className=\"text-3xl md:text-5xl font-heading font-bold tracking-tight mb-4\">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
+      <div className="text-center mb-16">
+        <h2 className="text-3xl md:text-5xl font-heading font-bold tracking-tight mb-4">
           Explore Our Services
         </h2>
-        <p className=\"text-lg text-muted-foreground max-w-2xl mx-auto\">
+        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
           Find trusted professionals across Nigeria for all your needs
         </p>
       </div>
 
-      <div className=\"space-y-4\">
+      <div className="space-y-4">
         {categoryGroups.map((group, groupIndex) => {
           const GroupIcon = group.icon;
           const isExpanded = expandedGroups[group.title];
 
           return (
-            <div key={groupIndex} className=\"bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden\">
+            <div key={groupIndex} className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
               <button
                 onClick={() => toggleGroup(group.title)}
-                className=\"w-full px-6 md:px-8 py-6 flex items-center justify-between hover:bg-gray-50 transition-colors\"
+                className="w-full px-6 md:px-8 py-6 flex items-center justify-between hover:bg-gray-50 transition-colors"
               >
-                <div className=\"flex items-center space-x-4\">
+                <div className="flex items-center space-x-4">
                   <div className={`w-12 h-12 md:w-14 md:h-14 rounded-xl bg-gradient-to-br ${group.color} flex items-center justify-center shadow-lg`}>
-                    <GroupIcon className=\"w-6 h-6 md:w-7 md:h-7 text-white\" strokeWidth={2} />
+                    <GroupIcon className="w-6 h-6 md:w-7 md:h-7 text-white" strokeWidth={2} />
                   </div>
-                  <div className=\"text-left\">
-                    <h3 className=\"text-lg md:text-xl font-bold text-gray-800\">
+                  <div className="text-left">
+                    <h3 className="text-lg md:text-xl font-bold text-gray-800">
                       {group.title}
                     </h3>
-                    <p className=\"text-sm text-muted-foreground\">
+                    <p className="text-sm text-muted-foreground">
                       {group.itemCount} services available
                     </p>
                   </div>
                 </div>
 
-                <div className=\"flex items-center space-x-3\">
+                <div className="flex items-center space-x-3">
                   <Button
-                    variant=\"ghost\"
-                    size=\"sm\"
-                    className=\"text-primary hover:text-primary/80\"
+                    variant="ghost"
+                    size="sm"
+                    className="text-primary hover:text-primary/80"
                   >
                     {isExpanded ? (
                       <>
-                        <span className=\"hidden sm:inline mr-2\">Collapse</span>
-                        <ChevronUp className=\"w-5 h-5\" />
+                        <span className="hidden sm:inline mr-2">Collapse</span>
+                        <ChevronUp className="w-5 h-5" />
                       </>
                     ) : (
                       <>
-                        <span className=\"hidden sm:inline mr-2\">Expand</span>
-                        <ChevronDown className=\"w-5 h-5\" />
+                        <span className="hidden sm:inline mr-2">Expand</span>
+                        <ChevronDown className="w-5 h-5" />
                       </>
                     )}
                   </Button>
@@ -154,8 +154,8 @@ export default function CollapsibleCategories({ onCategoryClick }) {
               </button>
 
               {isExpanded && (
-                <div className=\"px-6 md:px-8 pb-6 pt-2 border-t border-gray-100 bg-gray-50/50\">
-                  <div className=\"grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4\">
+                <div className="px-6 md:px-8 pb-6 pt-2 border-t border-gray-100 bg-gray-50/50">
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
                     {group.items.map((cat, index) => {
                       const Icon = cat.icon;
                       return (
@@ -165,15 +165,15 @@ export default function CollapsibleCategories({ onCategoryClick }) {
                             onCategoryClick(cat.name);
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
-                          className=\"group relative\"
+                          className="group relative"
                           data-testid={`category-${cat.name.toLowerCase().replace(/\s+/g, '-')}`}
                         >
-                          <div className=\"relative bg-white rounded-xl p-4 md:p-5 shadow-sm hover:shadow-md transition-all duration-300 border border-gray-100 hover:border-primary/20 transform hover:-translate-y-1\">
-                            <div className=\"flex flex-col items-center\">
+                          <div className="relative bg-white rounded-xl p-4 md:p-5 shadow-sm hover:shadow-md transition-all duration-300 border border-gray-100 hover:border-primary/20 transform hover:-translate-y-1">
+                            <div className="flex flex-col items-center">
                               <div className={`w-12 h-12 md:w-14 md:h-14 rounded-xl bg-gradient-to-br ${cat.color} flex items-center justify-center mb-3 shadow-md group-hover:scale-110 transition-transform duration-300`}>
-                                <Icon className=\"w-6 h-6 md:w-7 md:h-7 text-white\" strokeWidth={2} />
+                                <Icon className="w-6 h-6 md:w-7 md:h-7 text-white" strokeWidth={2} />
                               </div>
-                              <h4 className=\"text-xs md:text-sm font-semibold text-center text-gray-800 group-hover:text-primary transition-colors\">
+                              <h4 className="text-xs md:text-sm font-semibold text-center text-gray-800 group-hover:text-primary transition-colors">
                                 {cat.name}
                               </h4>
                             </div>
