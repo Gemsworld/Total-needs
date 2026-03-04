@@ -11,6 +11,7 @@ import VendorDashboard from './pages/VendorDashboard';
 import ChatPage from './pages/ChatPage';
 import AuthCallback from './pages/AuthCallback';
 import LoginPage from './pages/LoginPage';
+import { LanguageProvider } from './components/LanguageContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -113,12 +114,14 @@ function AppRouter() {
 function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <div className="App">
-          <AppRouter />
-          <Toaster position="top-right" />
-        </div>
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <div className="App">
+            <AppRouter />
+            <Toaster position="top-right" />
+          </div>
+        </AuthProvider>
+      </LanguageProvider>
     </BrowserRouter>
   );
 }

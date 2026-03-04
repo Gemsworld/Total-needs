@@ -4,13 +4,16 @@ import axios from 'axios';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { Star, MapPin, Phone, Mail, Clock, MessageCircle, StarIcon } from 'lucide-react';
+import { Star, MapPin, Phone, Mail, Clock, MessageCircle, ArrowLeft, Calendar } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Textarea } from '../components/ui/textarea';
 import { useAuth } from '../App';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import BookingCalendar from '../components/BookingCalendar';
+import SocialShare, { ShareButton } from '../components/SocialShare';
+import VerifiedBadge from '../components/VerifiedBadge';
 import { toast } from 'sonner';
 
 delete L.Icon.Default.prototype._getIconUrl;
@@ -31,6 +34,7 @@ export default function VendorDetail() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showBooking, setShowBooking] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -73,6 +77,37 @@ export default function VendorDetail() {
       return;
     }
     navigate(`/chat/${vendor.user_id}`);
+  };
+
+  const handleBooking = async (booking) => {
+    if (!user) {
+      toast.error('Please login to book an appointment');
+      return;
+    }
+
+    try {
+      await axios.post(
+        `${API}/bookings`,
+        {
+          vendor_id: vendorId,
+          date: booking.date.toISOString().split('T')[0],
+          time: booking.time,
+          notes: ''
+        },
+        { withCredentials: true }
+      );
+      toast.success('Booking request sent! The vendor will confirm shortly.');
+      setShowBooking(false);
+    } catch (error) {
+      console.error('Booking error:', error);
+      if (error.response?.status === 403) {
+        toast.error('This vendor does not accept online bookings');
+      } else if (error.response?.status === 409) {
+        toast.error('This time slot is no longer available');
+      } else {
+        toast.error('Failed to create booking');
+      }
+    }
   };
 
   const submitReview = async () => {
@@ -143,35 +178,70 @@ export default function VendorDetail() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Back button */}
+        <button 
+          onClick={() => navigate(-1)}
+          className="flex items-center text-muted-foreground hover:text-foreground mb-6 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Search
+        </button>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Photos Gallery */}
             {vendor.photos && vendor.photos.length > 0 && (
-              <div className="mb-6 rounded-xl overflow-hidden shadow-lg">
+              <div className="rounded-2xl overflow-hidden shadow-lg">
                 <img
                   src={vendor.photos[0]}
                   alt={vendor.business_name}
-                  className="w-full h-96 object-cover"
+                  className="w-full h-80 md:h-96 object-cover"
                   data-testid="vendor-main-image"
                 />
+                {vendor.photos.length > 1 && (
+                  <div className="grid grid-cols-4 gap-1 mt-1">
+                    {vendor.photos.slice(1, 5).map((photo, index) => (
+                      <img
+                        key={index}
+                        src={photo}
+                        alt={`${vendor.business_name} ${index + 2}`}
+                        className="w-full h-24 object-cover"
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
-            <div className="bg-card rounded-xl border border-border p-6 shadow-sm mb-6">
-              <div className="flex items-start justify-between mb-4">
+            {/* Vendor Info Card */}
+            <div className="bg-card rounded-2xl border border-border p-6 md:p-8 shadow-sm">
+              <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
                 <div>
-                  <h1 className="text-3xl font-heading font-bold mb-2" data-testid="vendor-name">
-                    {vendor.business_name}
-                  </h1>
-                  <Badge variant="secondary" className="mb-2">
-                    {vendor.category}
-                  </Badge>
+                  <div className="flex items-center gap-3 mb-2">
+                    <h1 className="text-2xl md:text-3xl font-heading font-bold" data-testid="vendor-name">
+                      {vendor.business_name}
+                    </h1>
+                    <VerifiedBadge verified={vendor.verified} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary" className="text-sm">
+                      {vendor.category}
+                    </Badge>
+                    {vendor.subscription_plan === 'pro' && (
+                      <Badge className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white border-0">
+                        Featured
+                      </Badge>
+                    )}
+                  </div>
                 </div>
+                
                 {vendor.rating > 0 && (
-                  <div className="text-right">
+                  <div className="text-center md:text-right bg-yellow-50 p-4 rounded-xl">
                     <div className="flex items-center space-x-2 mb-1">
-                      <Star className="w-6 h-6 fill-yellow-400 text-yellow-400" />
-                      <span className="text-2xl font-bold">{vendor.rating.toFixed(1)}</span>
+                      <Star className="w-7 h-7 fill-yellow-400 text-yellow-400" />
+                      <span className="text-3xl font-bold">{vendor.rating.toFixed(1)}</span>
                     </div>
                     <p className="text-sm text-muted-foreground">
                       {vendor.review_count} review{vendor.review_count !== 1 ? 's' : ''}
@@ -185,15 +255,15 @@ export default function VendorDetail() {
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                <div className="flex items-start space-x-3">
-                  <MapPin className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                <div className="flex items-start space-x-3 p-3 bg-secondary/30 rounded-xl">
+                  <MapPin className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-semibold mb-1">Address</p>
                     <p className="text-sm text-muted-foreground">{vendor.address}</p>
                   </div>
                 </div>
 
-                <div className="flex items-start space-x-3">
+                <div className="flex items-start space-x-3 p-3 bg-secondary/30 rounded-xl">
                   <Phone className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-semibold mb-1">Phone</p>
@@ -202,7 +272,7 @@ export default function VendorDetail() {
                 </div>
 
                 {vendor.email && (
-                  <div className="flex items-start space-x-3">
+                  <div className="flex items-start space-x-3 p-3 bg-secondary/30 rounded-xl">
                     <Mail className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                     <div>
                       <p className="text-sm font-semibold mb-1">Email</p>
@@ -212,8 +282,8 @@ export default function VendorDetail() {
                 )}
 
                 {vendor.hours && (
-                  <div className="flex items-start space-x-3">
-                    <Clock className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                  <div className="flex items-start space-x-3 p-3 bg-secondary/30 rounded-xl">
+                    <Clock className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
                     <div>
                       <p className="text-sm font-semibold mb-1">Hours</p>
                       <p className="text-sm text-muted-foreground">{vendor.hours}</p>
@@ -222,10 +292,11 @@ export default function VendorDetail() {
                 )}
               </div>
 
+              {/* Action Buttons */}
               <div className="flex flex-wrap gap-3">
                 <Button
                   onClick={handleWhatsApp}
-                  className="bg-success hover:bg-success/90"
+                  className="bg-success hover:bg-success/90 text-white"
                   data-testid="whatsapp-contact-button"
                 >
                   <MessageCircle className="w-4 h-4 mr-2" />
@@ -247,16 +318,33 @@ export default function VendorDetail() {
                   <MessageCircle className="w-4 h-4 mr-2" />
                   Chat
                 </Button>
+                {vendor.subscription_plan === 'pro' && (
+                  <Button
+                    onClick={() => setShowBooking(!showBooking)}
+                    variant={showBooking ? "secondary" : "outline"}
+                    data-testid="book-button"
+                  >
+                    <Calendar className="w-4 h-4 mr-2" />
+                    {showBooking ? 'Hide Calendar' : 'Book Appointment'}
+                  </Button>
+                )}
+                <ShareButton vendor={vendor} variant="outline" />
               </div>
             </div>
 
-            <div className="bg-card rounded-xl border border-border p-6 shadow-sm">
+            {/* Booking Calendar */}
+            {showBooking && vendor.subscription_plan === 'pro' && (
+              <BookingCalendar vendorId={vendorId} onBook={handleBooking} />
+            )}
+
+            {/* Reviews Section */}
+            <div className="bg-card rounded-2xl border border-border p-6 md:p-8 shadow-sm">
               <h2 className="text-2xl font-heading font-semibold mb-6">Reviews</h2>
 
               {user && (
-                <div className="mb-8 p-4 bg-secondary/30 rounded-lg">
+                <div className="mb-8 p-5 bg-secondary/30 rounded-xl">
                   <h3 className="font-semibold mb-3">Leave a Review</h3>
-                  <div className="flex items-center space-x-2 mb-3">
+                  <div className="flex items-center space-x-2 mb-4">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
@@ -265,19 +353,20 @@ export default function VendorDetail() {
                         data-testid={`rating-star-${star}`}
                       >
                         <Star
-                          className={`w-6 h-6 ${
+                          className={`w-8 h-8 ${
                             star <= rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
                           }`}
                         />
                       </button>
                     ))}
+                    <span className="ml-2 text-sm text-muted-foreground">({rating}/5)</span>
                   </div>
                   <Textarea
-                    placeholder="Share your experience..."
+                    placeholder="Share your experience with this vendor..."
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
-                    className="mb-3"
-                    rows={3}
+                    className="mb-4"
+                    rows={4}
                     data-testid="review-comment-textarea"
                   />
                   <Button
@@ -293,18 +382,22 @@ export default function VendorDetail() {
 
               <div className="space-y-4">
                 {reviews.length === 0 ? (
-                  <p className="text-muted-foreground text-center py-8">
-                    No reviews yet. Be the first to review!
-                  </p>
+                  <div className="text-center py-12 text-muted-foreground">
+                    <Star className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                    <p>No reviews yet. Be the first to review!</p>
+                  </div>
                 ) : (
                   reviews.map((review) => (
                     <div key={review.review_id} className="border-b border-border pb-4 last:border-0">
                       <div className="flex items-start justify-between mb-2">
                         <div>
                           <p className="font-semibold">{review.user_name}</p>
-                          <div className="flex items-center space-x-1">
-                            {[...Array(review.rating)].map((_, i) => (
-                              <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                          <div className="flex items-center space-x-1 mt-1">
+                            {[...Array(5)].map((_, i) => (
+                              <Star 
+                                key={i} 
+                                className={`w-4 h-4 ${i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} 
+                              />
                             ))}
                           </div>
                         </div>
@@ -312,7 +405,7 @@ export default function VendorDetail() {
                           {new Date(review.created_at).toLocaleDateString()}
                         </p>
                       </div>
-                      <p className="text-sm text-muted-foreground">{review.comment}</p>
+                      <p className="text-muted-foreground">{review.comment}</p>
                     </div>
                   ))
                 )}
@@ -320,10 +413,15 @@ export default function VendorDetail() {
             </div>
           </div>
 
-          <div className="lg:col-span-1">
-            <div className="bg-card rounded-xl border border-border p-6 shadow-sm sticky top-24">
-              <h3 className="text-lg font-semibold mb-4">Location</h3>
-              <div className="h-64 rounded-lg overflow-hidden">
+          {/* Sidebar */}
+          <div className="lg:col-span-1 space-y-6">
+            {/* Location Map */}
+            <div className="bg-card rounded-2xl border border-border p-6 shadow-sm sticky top-24">
+              <h3 className="text-lg font-semibold mb-4 flex items-center">
+                <MapPin className="w-5 h-5 mr-2 text-destructive" />
+                Location
+              </h3>
+              <div className="h-64 rounded-xl overflow-hidden mb-4">
                 <MapContainer
                   center={[vendor.latitude, vendor.longitude]}
                   zoom={15}
@@ -338,6 +436,13 @@ export default function VendorDetail() {
                   </Marker>
                 </MapContainer>
               </div>
+              <p className="text-sm text-muted-foreground">{vendor.address}</p>
+            </div>
+
+            {/* Share Section */}
+            <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+              <h3 className="text-lg font-semibold mb-4">Share this Vendor</h3>
+              <SocialShare vendor={vendor} size="default" />
             </div>
           </div>
         </div>

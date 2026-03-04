@@ -4,6 +4,7 @@ import { useAuth } from '../App';
 import { Button } from './ui/button';
 import { User, LogOut } from 'lucide-react';
 import { LogoWithText } from './Logo';
+import LanguageSelector from './LanguageSelector';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -26,18 +27,20 @@ export default function Navbar() {
             <LogoWithText />
           </Link>
 
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-3">
+            <LanguageSelector variant="minimal" />
+            
             {user ? (
               <>
                 <Link to="/dashboard">
                   <Button variant="ghost" size="sm" className="flex items-center space-x-2">
                     <User className="w-4 h-4" />
-                    <span>Dashboard</span>
+                    <span className="hidden sm:inline">Dashboard</span>
                   </Button>
                 </Link>
                 <Button variant="ghost" size="sm" onClick={handleLogout} className="flex items-center space-x-2">
                   <LogOut className="w-4 h-4" />
-                  <span>Logout</span>
+                  <span className="hidden sm:inline">Logout</span>
                 </Button>
               </>
             ) : (

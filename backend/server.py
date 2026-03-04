@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends, Cookie, WebSocket
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends, Cookie, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -7,12 +7,14 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 import uuid
 import httpx
 from datetime import datetime, timezone, timedelta
 import math
 import json
+import hashlib
+import hmac
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -27,8 +29,53 @@ api_router = APIRouter(prefix="/api")
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-active_connections = {}
+# Environment variables for integrations
+PAYSTACK_SECRET_KEY = os.environ.get('PAYSTACK_SECRET_KEY', '')
+TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID', '')
+TWILIO_AUTH_TOKEN = os.environ.get('TWILIO_AUTH_TOKEN', '')
+TWILIO_PHONE_NUMBER = os.environ.get('TWILIO_PHONE_NUMBER', '')
 
+# Subscription Plans Configuration
+SUBSCRIPTION_PLANS = {
+    'free': {'name': 'Free', 'price': 0, 'features': ['basic_profile', 'limited_photos', 'basic_messaging']},
+    'premium': {'name': 'Premium', 'price': 5000, 'features': ['unlimited_photos', 'analytics', 'priority_search', 'featured_listing', 'support_24_7']},
+    'pro': {'name': 'Pro', 'price': 15000, 'features': ['all_premium', 'verified_badge', 'sms_notifications', 'booking_calendar', 'advanced_analytics', 'social_integration', 'account_manager']}
+}
+
+# WebSocket connection manager
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: Dict[str, WebSocket] = {}
+    
+    async def connect(self, websocket: WebSocket, user_id: str):
+        await websocket.accept()
+        self.active_connections[user_id] = websocket
+        logger.info(f"WebSocket connected: {user_id}")
+    
+    def disconnect(self, user_id: str):
+        if user_id in self.active_connections:
+            del self.active_connections[user_id]
+            logger.info(f"WebSocket disconnected: {user_id}")
+    
+    async def send_personal_message(self, message: dict, user_id: str):
+        if user_id in self.active_connections:
+            try:
+                await self.active_connections[user_id].send_json(message)
+            except Exception as e:
+                logger.error(f"Error sending message to {user_id}: {e}")
+                self.disconnect(user_id)
+    
+    async def broadcast(self, message: dict):
+        for user_id, connection in list(self.active_connections.items()):
+            try:
+                await connection.send_json(message)
+            except Exception as e:
+                logger.error(f"Error broadcasting to {user_id}: {e}")
+                self.disconnect(user_id)
+
+manager = ConnectionManager()
+
+# Pydantic Models
 class User(BaseModel):
     model_config = ConfigDict(extra="ignore")
     user_id: str
@@ -36,6 +83,11 @@ class User(BaseModel):
     name: str
     picture: Optional[str] = None
     role: str = "vendor"
+    subscription_plan: str = "free"
+    subscription_expires: Optional[str] = None
+    phone: Optional[str] = None
+    language: str = "en"
+    push_subscription: Optional[dict] = None
     created_at: str
 
 class SessionData(BaseModel):
@@ -61,6 +113,9 @@ class VendorProfile(BaseModel):
     rating: float = 0.0
     review_count: int = 0
     verified: bool = False
+    subscription_plan: str = "free"
+    price_range: Optional[str] = None
+    availability: Optional[dict] = None
     created_at: str
 
 class VendorCreate(BaseModel):
@@ -74,6 +129,7 @@ class VendorCreate(BaseModel):
     email: str
     hours: Optional[str] = None
     photos: List[str] = []
+    price_range: Optional[str] = None
 
 class VendorUpdate(BaseModel):
     business_name: Optional[str] = None
@@ -86,6 +142,8 @@ class VendorUpdate(BaseModel):
     email: Optional[str] = None
     hours: Optional[str] = None
     photos: Optional[List[str]] = None
+    price_range: Optional[str] = None
+    availability: Optional[dict] = None
 
 class Review(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -122,7 +180,43 @@ class SearchQuery(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     radius: Optional[float] = 50
+    min_rating: Optional[float] = None
+    price_range: Optional[str] = None
+    verified_only: Optional[bool] = False
+    availability: Optional[str] = None
+    sort_by: Optional[str] = "relevance"
 
+class PaymentRequest(BaseModel):
+    plan: str
+    email: str
+    callback_url: str
+
+class BookingCreate(BaseModel):
+    vendor_id: str
+    date: str
+    time: str
+    notes: Optional[str] = None
+
+class Booking(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    booking_id: str
+    vendor_id: str
+    user_id: str
+    user_name: str
+    date: str
+    time: str
+    status: str = "pending"
+    notes: Optional[str] = None
+    created_at: str
+
+class PushSubscription(BaseModel):
+    endpoint: str
+    keys: dict
+
+class LanguageUpdate(BaseModel):
+    language: str
+
+# Helper functions
 async def get_session_token(request: Request) -> Optional[str]:
     token = request.cookies.get("session_token")
     if not token:
@@ -154,6 +248,12 @@ async def get_current_user(request: Request) -> User:
     
     return User(**user_doc)
 
+async def get_optional_user(request: Request) -> Optional[User]:
+    try:
+        return await get_current_user(request)
+    except HTTPException:
+        return None
+
 def calculate_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     R = 6371
     lat1_rad, lon1_rad = math.radians(lat1), math.radians(lon1)
@@ -164,10 +264,71 @@ def calculate_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
     c = 2 * math.asin(math.sqrt(a))
     return R * c
 
+async def send_sms_notification(phone: str, message: str):
+    """Send SMS notification via Twilio"""
+    if not all([TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER]):
+        logger.warning("Twilio credentials not configured, skipping SMS")
+        return False
+    
+    try:
+        from twilio.rest import Client
+        twilio_client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+        twilio_client.messages.create(
+            body=message,
+            from_=TWILIO_PHONE_NUMBER,
+            to=phone
+        )
+        logger.info(f"SMS sent to {phone}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send SMS: {e}")
+        return False
+
+# Multi-language translations
+TRANSLATIONS = {
+    'en': {
+        'booking_confirmed': 'Your booking has been confirmed for {date} at {time}',
+        'new_message': 'You have a new message from {sender}',
+        'subscription_activated': 'Your {plan} subscription is now active',
+        'payment_successful': 'Payment of ₦{amount} was successful',
+    },
+    'pcm': {  # Nigerian Pidgin
+        'booking_confirmed': 'Your booking don confirm for {date} at {time}',
+        'new_message': 'You get new message from {sender}',
+        'subscription_activated': 'Your {plan} subscription don dey active',
+        'payment_successful': 'Payment of ₦{amount} don successful',
+    },
+    'yo': {  # Yoruba
+        'booking_confirmed': 'Ipade re ti jẹrisi fun {date} ni {time}',
+        'new_message': 'O ni ifiranṣẹ tuntun lati {sender}',
+        'subscription_activated': 'Ohun-elo {plan} rẹ ti n ṣiṣẹ',
+        'payment_successful': 'Sisanwo ti ₦{amount} ti ṣaṣeyọri',
+    },
+    'ha': {  # Hausa
+        'booking_confirmed': 'An tabbatar da ajiyar ku na {date} da karfe {time}',
+        'new_message': 'Kuna da sabon sako daga {sender}',
+        'subscription_activated': 'Biyan kudin {plan} ɗin ku yana aiki yanzu',
+        'payment_successful': 'Biyan ₦{amount} ya yi nasara',
+    },
+    'ig': {  # Igbo
+        'booking_confirmed': 'Egosipụtara nkwekọrịta gị maka {date} na {time}',
+        'new_message': 'I nwere ozi ọhụrụ sitere na {sender}',
+        'subscription_activated': 'Ndenye aha {plan} gị na-arụ ọrụ ugbu a',
+        'payment_successful': 'Ịkwụ ụgwọ nke ₦{amount} gara nke ọma',
+    }
+}
+
+def get_translation(key: str, language: str = 'en', **kwargs) -> str:
+    lang_translations = TRANSLATIONS.get(language, TRANSLATIONS['en'])
+    template = lang_translations.get(key, TRANSLATIONS['en'].get(key, key))
+    return template.format(**kwargs)
+
+# API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Total Needs API", "status": "running"}
+    return {"message": "Total Needs API", "status": "running", "version": "2.0"}
 
+# Auth Routes
 @api_router.post("/auth/session")
 async def create_session(request: Request, response: Response):
     body = await request.json()
@@ -176,8 +337,8 @@ async def create_session(request: Request, response: Response):
     if not session_id:
         raise HTTPException(status_code=400, detail="session_id required")
     
-    async with httpx.AsyncClient() as client:
-        resp = await client.get(
+    async with httpx.AsyncClient() as http_client:
+        resp = await http_client.get(
             "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
             headers={"X-Session-ID": session_id}
         )
@@ -204,6 +365,11 @@ async def create_session(request: Request, response: Response):
             "name": data["name"],
             "picture": data.get("picture"),
             "role": "vendor",
+            "subscription_plan": "free",
+            "subscription_expires": None,
+            "phone": None,
+            "language": "en",
+            "push_subscription": None,
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.users.insert_one(user_doc)
@@ -241,6 +407,49 @@ async def logout(request: Request, response: Response):
     response.delete_cookie("session_token", path="/")
     return {"message": "Logged out"}
 
+# User Settings Routes
+@api_router.put("/users/language")
+async def update_language(data: LanguageUpdate, current_user: User = Depends(get_current_user)):
+    if data.language not in TRANSLATIONS:
+        raise HTTPException(status_code=400, detail="Unsupported language")
+    
+    await db.users.update_one(
+        {"user_id": current_user.user_id},
+        {"$set": {"language": data.language}}
+    )
+    return {"message": "Language updated", "language": data.language}
+
+@api_router.put("/users/phone")
+async def update_phone(request: Request, current_user: User = Depends(get_current_user)):
+    body = await request.json()
+    phone = body.get("phone")
+    if not phone:
+        raise HTTPException(status_code=400, detail="Phone number required")
+    
+    await db.users.update_one(
+        {"user_id": current_user.user_id},
+        {"$set": {"phone": phone}}
+    )
+    return {"message": "Phone updated"}
+
+# Push Notification Routes
+@api_router.post("/push/subscribe")
+async def subscribe_push(subscription: PushSubscription, current_user: User = Depends(get_current_user)):
+    await db.users.update_one(
+        {"user_id": current_user.user_id},
+        {"$set": {"push_subscription": subscription.model_dump()}}
+    )
+    return {"message": "Push subscription saved"}
+
+@api_router.delete("/push/unsubscribe")
+async def unsubscribe_push(current_user: User = Depends(get_current_user)):
+    await db.users.update_one(
+        {"user_id": current_user.user_id},
+        {"$set": {"push_subscription": None}}
+    )
+    return {"message": "Push subscription removed"}
+
+# Vendor Routes
 @api_router.post("/vendors", response_model=VendorProfile)
 async def create_vendor(vendor_data: VendorCreate, current_user: User = Depends(get_current_user)):
     vendor_id = f"vendor_{uuid.uuid4().hex[:12]}"
@@ -251,6 +460,8 @@ async def create_vendor(vendor_data: VendorCreate, current_user: User = Depends(
         "rating": 0.0,
         "review_count": 0,
         "verified": False,
+        "subscription_plan": current_user.subscription_plan,
+        "availability": None,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.vendors.insert_one(vendor_doc)
@@ -286,6 +497,51 @@ async def get_my_vendor(current_user: User = Depends(get_current_user)):
         return None
     return VendorProfile(**vendor)
 
+@api_router.get("/vendors/featured/list")
+async def get_featured_vendors():
+    """Get featured vendors (verified or premium/pro subscribers)"""
+    vendors = await db.vendors.find(
+        {"$or": [{"verified": True}, {"subscription_plan": {"$in": ["premium", "pro"]}}]},
+        {"_id": 0}
+    ).sort("rating", -1).limit(6).to_list(6)
+    return vendors
+
+# Vendor Verification Routes
+@api_router.post("/vendors/{vendor_id}/request-verification")
+async def request_verification(vendor_id: str, current_user: User = Depends(get_current_user)):
+    vendor = await db.vendors.find_one({"vendor_id": vendor_id}, {"_id": 0})
+    if not vendor:
+        raise HTTPException(status_code=404, detail="Vendor not found")
+    if vendor["user_id"] != current_user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    # Check if vendor has Pro subscription
+    if current_user.subscription_plan != "pro":
+        raise HTTPException(status_code=403, detail="Pro subscription required for verification")
+    
+    # Create verification request
+    verification_doc = {
+        "verification_id": f"verify_{uuid.uuid4().hex[:12]}",
+        "vendor_id": vendor_id,
+        "user_id": current_user.user_id,
+        "status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.verifications.insert_one(verification_doc)
+    
+    return {"message": "Verification request submitted", "status": "pending"}
+
+@api_router.get("/vendors/{vendor_id}/verification-status")
+async def get_verification_status(vendor_id: str, current_user: User = Depends(get_current_user)):
+    verification = await db.verifications.find_one(
+        {"vendor_id": vendor_id},
+        {"_id": 0}
+    )
+    if not verification:
+        return {"status": "not_requested"}
+    return {"status": verification["status"]}
+
+# Advanced Search Routes
 @api_router.post("/search", response_model=List[VendorProfile])
 async def search_vendors(search_data: SearchQuery):
     query = {
@@ -296,8 +552,19 @@ async def search_vendors(search_data: SearchQuery):
         ]
     }
     
+    # Apply filters
+    if search_data.min_rating:
+        query["rating"] = {"$gte": search_data.min_rating}
+    
+    if search_data.price_range:
+        query["price_range"] = search_data.price_range
+    
+    if search_data.verified_only:
+        query["verified"] = True
+    
     vendors = await db.vendors.find(query, {"_id": 0}).to_list(100)
     
+    # Calculate distance and filter by radius
     if search_data.latitude and search_data.longitude:
         for vendor in vendors:
             distance = calculate_distance(
@@ -307,10 +574,20 @@ async def search_vendors(search_data: SearchQuery):
             vendor["distance"] = round(distance, 2)
         
         vendors = [v for v in vendors if v.get("distance", 999) <= search_data.radius]
+    
+    # Sort results
+    if search_data.sort_by == "distance" and search_data.latitude:
         vendors.sort(key=lambda x: x.get("distance", 999))
+    elif search_data.sort_by == "rating":
+        vendors.sort(key=lambda x: x.get("rating", 0), reverse=True)
+    elif search_data.sort_by == "reviews":
+        vendors.sort(key=lambda x: x.get("review_count", 0), reverse=True)
+    else:  # relevance - sort by distance first, then rating
+        vendors.sort(key=lambda x: (x.get("distance", 999), -x.get("rating", 0)))
     
     return [VendorProfile(**v) for v in vendors]
 
+# Review Routes
 @api_router.post("/reviews", response_model=Review)
 async def create_review(review_data: ReviewCreate, current_user: User = Depends(get_current_user)):
     vendor = await db.vendors.find_one({"vendor_id": review_data.vendor_id}, {"_id": 0})
@@ -344,6 +621,7 @@ async def get_vendor_reviews(vendor_id: str):
     reviews = await db.reviews.find({"vendor_id": vendor_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
     return [Review(**r) for r in reviews]
 
+# Messaging Routes (HTTP fallback)
 @api_router.get("/conversations")
 async def get_conversations(current_user: User = Depends(get_current_user)):
     messages = await db.messages.find(
@@ -369,12 +647,18 @@ async def get_messages(other_user_id: str, current_user: User = Depends(get_curr
         {"_id": 0}
     ).sort("timestamp", 1).to_list(1000)
     
+    # Mark messages as read
+    await db.messages.update_many(
+        {"sender_id": other_user_id, "receiver_id": current_user.user_id, "read": False},
+        {"$set": {"read": True}}
+    )
+    
     return [Message(**m) for m in messages]
 
 @api_router.post("/messages")
 async def send_message(message_data: MessageCreate, current_user: User = Depends(get_current_user)):
     message_id = f"msg_{uuid.uuid4().hex[:12]}"
-    conversation_id = f"{current_user.user_id}_{message_data.receiver_id}"
+    conversation_id = f"{min(current_user.user_id, message_data.receiver_id)}_{max(current_user.user_id, message_data.receiver_id)}"
     
     message_doc = {
         "message_id": message_id,
@@ -389,10 +673,434 @@ async def send_message(message_data: MessageCreate, current_user: User = Depends
     await db.messages.insert_one(message_doc)
     message_doc.pop("_id", None)
     
+    # Send via WebSocket if receiver is connected
+    await manager.send_personal_message({
+        "type": "new_message",
+        "message": message_doc
+    }, message_data.receiver_id)
+    
+    # Send SMS notification if configured
+    receiver = await db.users.find_one({"user_id": message_data.receiver_id}, {"_id": 0})
+    if receiver and receiver.get("phone") and receiver.get("subscription_plan") in ["premium", "pro"]:
+        lang = receiver.get("language", "en")
+        sms_message = get_translation("new_message", lang, sender=current_user.name)
+        await send_sms_notification(receiver["phone"], sms_message)
+    
     return Message(**message_doc)
 
+@api_router.get("/messages/unread/count")
+async def get_unread_count(current_user: User = Depends(get_current_user)):
+    count = await db.messages.count_documents({
+        "receiver_id": current_user.user_id,
+        "read": False
+    })
+    return {"unread_count": count}
+
+# Subscription & Payment Routes
+@api_router.get("/subscription/plans")
+async def get_subscription_plans():
+    return SUBSCRIPTION_PLANS
+
+@api_router.get("/subscription/current")
+async def get_current_subscription(current_user: User = Depends(get_current_user)):
+    return {
+        "plan": current_user.subscription_plan,
+        "expires": current_user.subscription_expires,
+        "features": SUBSCRIPTION_PLANS.get(current_user.subscription_plan, {}).get("features", [])
+    }
+
+@api_router.post("/subscription/initialize")
+async def initialize_payment(data: PaymentRequest, current_user: User = Depends(get_current_user)):
+    if not PAYSTACK_SECRET_KEY:
+        raise HTTPException(status_code=503, detail="Payment service not configured")
+    
+    plan = SUBSCRIPTION_PLANS.get(data.plan)
+    if not plan:
+        raise HTTPException(status_code=400, detail="Invalid plan")
+    
+    if plan["price"] == 0:
+        raise HTTPException(status_code=400, detail="Cannot pay for free plan")
+    
+    amount_kobo = plan["price"] * 100
+    reference = f"sub_{uuid.uuid4().hex[:16]}"
+    
+    async with httpx.AsyncClient() as http_client:
+        response = await http_client.post(
+            "https://api.paystack.co/transaction/initialize",
+            headers={
+                "Authorization": f"Bearer {PAYSTACK_SECRET_KEY}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "email": data.email,
+                "amount": amount_kobo,
+                "reference": reference,
+                "callback_url": data.callback_url,
+                "metadata": {
+                    "user_id": current_user.user_id,
+                    "plan": data.plan,
+                    "custom_fields": [
+                        {"display_name": "Plan", "variable_name": "plan", "value": plan["name"]},
+                        {"display_name": "User", "variable_name": "user_id", "value": current_user.user_id}
+                    ]
+                }
+            }
+        )
+        result = response.json()
+    
+    if result.get("status"):
+        # Store payment reference
+        await db.payments.insert_one({
+            "reference": reference,
+            "user_id": current_user.user_id,
+            "plan": data.plan,
+            "amount": plan["price"],
+            "status": "pending",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        
+        return {
+            "authorization_url": result["data"]["authorization_url"],
+            "reference": result["data"]["reference"]
+        }
+    
+    raise HTTPException(status_code=400, detail=result.get("message", "Payment initialization failed"))
+
+@api_router.get("/subscription/verify/{reference}")
+async def verify_payment(reference: str, current_user: User = Depends(get_current_user)):
+    if not PAYSTACK_SECRET_KEY:
+        raise HTTPException(status_code=503, detail="Payment service not configured")
+    
+    async with httpx.AsyncClient() as http_client:
+        response = await http_client.get(
+            f"https://api.paystack.co/transaction/verify/{reference}",
+            headers={"Authorization": f"Bearer {PAYSTACK_SECRET_KEY}"}
+        )
+        result = response.json()
+    
+    if result.get("status") and result["data"]["status"] == "success":
+        # Get payment details
+        payment = await db.payments.find_one({"reference": reference}, {"_id": 0})
+        if payment and payment["user_id"] == current_user.user_id:
+            # Update subscription
+            expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+            await db.users.update_one(
+                {"user_id": current_user.user_id},
+                {"$set": {
+                    "subscription_plan": payment["plan"],
+                    "subscription_expires": expires_at.isoformat()
+                }}
+            )
+            
+            # Update vendor profile
+            await db.vendors.update_one(
+                {"user_id": current_user.user_id},
+                {"$set": {"subscription_plan": payment["plan"]}}
+            )
+            
+            # Update payment status
+            await db.payments.update_one(
+                {"reference": reference},
+                {"$set": {"status": "success", "verified_at": datetime.now(timezone.utc).isoformat()}}
+            )
+            
+            # Send notification
+            lang = current_user.language
+            message = get_translation("subscription_activated", lang, plan=SUBSCRIPTION_PLANS[payment["plan"]]["name"])
+            if current_user.phone:
+                await send_sms_notification(current_user.phone, message)
+            
+            return {"status": "success", "plan": payment["plan"], "expires": expires_at.isoformat()}
+    
+    return {"status": "failed"}
+
+@api_router.post("/subscription/webhook")
+async def paystack_webhook(request: Request):
+    if not PAYSTACK_SECRET_KEY:
+        raise HTTPException(status_code=503, detail="Payment service not configured")
+    
+    signature = request.headers.get("x-paystack-signature")
+    body = await request.body()
+    
+    computed_signature = hmac.new(
+        PAYSTACK_SECRET_KEY.encode('utf-8'),
+        body,
+        hashlib.sha512
+    ).hexdigest()
+    
+    if not hmac.compare_digest(computed_signature, signature or ""):
+        raise HTTPException(status_code=401, detail="Invalid signature")
+    
+    event = await request.json()
+    
+    if event.get("event") == "charge.success":
+        reference = event["data"]["reference"]
+        payment = await db.payments.find_one({"reference": reference}, {"_id": 0})
+        
+        if payment and payment["status"] == "pending":
+            expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+            
+            await db.users.update_one(
+                {"user_id": payment["user_id"]},
+                {"$set": {
+                    "subscription_plan": payment["plan"],
+                    "subscription_expires": expires_at.isoformat()
+                }}
+            )
+            
+            await db.vendors.update_one(
+                {"user_id": payment["user_id"]},
+                {"$set": {"subscription_plan": payment["plan"]}}
+            )
+            
+            await db.payments.update_one(
+                {"reference": reference},
+                {"$set": {"status": "success", "verified_at": datetime.now(timezone.utc).isoformat()}}
+            )
+    
+    return {"status": "ok"}
+
+# Booking Routes
+@api_router.post("/bookings", response_model=Booking)
+async def create_booking(booking_data: BookingCreate, current_user: User = Depends(get_current_user)):
+    vendor = await db.vendors.find_one({"vendor_id": booking_data.vendor_id}, {"_id": 0})
+    if not vendor:
+        raise HTTPException(status_code=404, detail="Vendor not found")
+    
+    # Check if vendor has booking feature (Pro plan)
+    if vendor.get("subscription_plan") != "pro":
+        raise HTTPException(status_code=403, detail="This vendor doesn't accept online bookings")
+    
+    # Check for existing booking at same time
+    existing = await db.bookings.find_one({
+        "vendor_id": booking_data.vendor_id,
+        "date": booking_data.date,
+        "time": booking_data.time,
+        "status": {"$ne": "cancelled"}
+    }, {"_id": 0})
+    
+    if existing:
+        raise HTTPException(status_code=409, detail="This time slot is already booked")
+    
+    booking_id = f"booking_{uuid.uuid4().hex[:12]}"
+    booking_doc = {
+        "booking_id": booking_id,
+        "vendor_id": booking_data.vendor_id,
+        "user_id": current_user.user_id,
+        "user_name": current_user.name,
+        "user_email": current_user.email,
+        "user_phone": current_user.phone,
+        "date": booking_data.date,
+        "time": booking_data.time,
+        "status": "pending",
+        "notes": booking_data.notes,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.bookings.insert_one(booking_doc)
+    booking_doc.pop("_id", None)
+    
+    # Notify vendor via WebSocket
+    vendor_user = await db.users.find_one({"user_id": vendor["user_id"]}, {"_id": 0})
+    await manager.send_personal_message({
+        "type": "new_booking",
+        "booking": booking_doc
+    }, vendor["user_id"])
+    
+    # Send SMS to vendor
+    if vendor_user and vendor_user.get("phone"):
+        lang = vendor_user.get("language", "en")
+        message = f"New booking from {current_user.name} on {booking_data.date} at {booking_data.time}"
+        await send_sms_notification(vendor_user["phone"], message)
+    
+    return Booking(**booking_doc)
+
+@api_router.get("/bookings/vendor/{vendor_id}")
+async def get_vendor_bookings(vendor_id: str, current_user: User = Depends(get_current_user)):
+    vendor = await db.vendors.find_one({"vendor_id": vendor_id}, {"_id": 0})
+    if not vendor:
+        raise HTTPException(status_code=404, detail="Vendor not found")
+    if vendor["user_id"] != current_user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    bookings = await db.bookings.find({"vendor_id": vendor_id}, {"_id": 0}).sort("date", 1).to_list(100)
+    return bookings
+
+@api_router.get("/bookings/user/me")
+async def get_my_bookings(current_user: User = Depends(get_current_user)):
+    bookings = await db.bookings.find({"user_id": current_user.user_id}, {"_id": 0}).sort("date", -1).to_list(100)
+    return bookings
+
+@api_router.put("/bookings/{booking_id}/status")
+async def update_booking_status(booking_id: str, request: Request, current_user: User = Depends(get_current_user)):
+    body = await request.json()
+    new_status = body.get("status")
+    
+    if new_status not in ["confirmed", "cancelled", "completed"]:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    
+    booking = await db.bookings.find_one({"booking_id": booking_id}, {"_id": 0})
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    
+    vendor = await db.vendors.find_one({"vendor_id": booking["vendor_id"]}, {"_id": 0})
+    if vendor["user_id"] != current_user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    await db.bookings.update_one(
+        {"booking_id": booking_id},
+        {"$set": {"status": new_status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    # Notify customer
+    customer = await db.users.find_one({"user_id": booking["user_id"]}, {"_id": 0})
+    await manager.send_personal_message({
+        "type": "booking_update",
+        "booking_id": booking_id,
+        "status": new_status
+    }, booking["user_id"])
+    
+    # Send SMS confirmation
+    if customer and customer.get("phone") and new_status == "confirmed":
+        lang = customer.get("language", "en")
+        message = get_translation("booking_confirmed", lang, date=booking["date"], time=booking["time"])
+        await send_sms_notification(customer["phone"], message)
+    
+    return {"message": "Booking status updated", "status": new_status}
+
+@api_router.get("/bookings/{vendor_id}/slots/{date}")
+async def get_available_slots(vendor_id: str, date: str):
+    """Get available time slots for a vendor on a specific date"""
+    all_slots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00']
+    
+    booked = await db.bookings.find({
+        "vendor_id": vendor_id,
+        "date": date,
+        "status": {"$ne": "cancelled"}
+    }, {"_id": 0, "time": 1}).to_list(100)
+    
+    booked_times = [b["time"] for b in booked]
+    available = [slot for slot in all_slots if slot not in booked_times]
+    
+    return {"date": date, "available_slots": available, "booked_slots": booked_times}
+
+# Analytics Routes (for vendors)
+@api_router.get("/analytics/vendor/{vendor_id}")
+async def get_vendor_analytics(vendor_id: str, current_user: User = Depends(get_current_user)):
+    vendor = await db.vendors.find_one({"vendor_id": vendor_id}, {"_id": 0})
+    if not vendor:
+        raise HTTPException(status_code=404, detail="Vendor not found")
+    if vendor["user_id"] != current_user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    # Get analytics data
+    total_reviews = await db.reviews.count_documents({"vendor_id": vendor_id})
+    total_messages = await db.messages.count_documents({
+        "$or": [{"sender_id": current_user.user_id}, {"receiver_id": current_user.user_id}]
+    })
+    total_bookings = await db.bookings.count_documents({"vendor_id": vendor_id})
+    pending_bookings = await db.bookings.count_documents({"vendor_id": vendor_id, "status": "pending"})
+    
+    # Recent reviews
+    recent_reviews = await db.reviews.find({"vendor_id": vendor_id}, {"_id": 0}).sort("created_at", -1).limit(5).to_list(5)
+    
+    # Rating distribution
+    rating_dist = {}
+    all_reviews = await db.reviews.find({"vendor_id": vendor_id}, {"_id": 0, "rating": 1}).to_list(1000)
+    for r in all_reviews:
+        rating = r["rating"]
+        rating_dist[rating] = rating_dist.get(rating, 0) + 1
+    
+    return {
+        "vendor_id": vendor_id,
+        "rating": vendor.get("rating", 0),
+        "review_count": vendor.get("review_count", 0),
+        "total_messages": total_messages,
+        "total_bookings": total_bookings,
+        "pending_bookings": pending_bookings,
+        "rating_distribution": rating_dist,
+        "recent_reviews": recent_reviews
+    }
+
+# WebSocket endpoint for real-time chat
+@app.websocket("/ws/{user_id}")
+async def websocket_endpoint(websocket: WebSocket, user_id: str):
+    # Verify user session from query params
+    token = websocket.query_params.get("token")
+    if not token:
+        await websocket.close(code=4001)
+        return
+    
+    session_doc = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
+    if not session_doc or session_doc["user_id"] != user_id:
+        await websocket.close(code=4001)
+        return
+    
+    await manager.connect(websocket, user_id)
+    
+    try:
+        while True:
+            data = await websocket.receive_json()
+            
+            if data.get("type") == "message":
+                receiver_id = data.get("receiver_id")
+                content = data.get("content")
+                
+                if receiver_id and content:
+                    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+                    message_id = f"msg_{uuid.uuid4().hex[:12]}"
+                    conversation_id = f"{min(user_id, receiver_id)}_{max(user_id, receiver_id)}"
+                    
+                    message_doc = {
+                        "message_id": message_id,
+                        "conversation_id": conversation_id,
+                        "sender_id": user_id,
+                        "sender_name": user["name"],
+                        "receiver_id": receiver_id,
+                        "content": content,
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                        "read": False
+                    }
+                    await db.messages.insert_one(message_doc)
+                    message_doc.pop("_id", None)
+                    
+                    # Send to sender
+                    await manager.send_personal_message({
+                        "type": "message_sent",
+                        "message": message_doc
+                    }, user_id)
+                    
+                    # Send to receiver
+                    await manager.send_personal_message({
+                        "type": "new_message",
+                        "message": message_doc
+                    }, receiver_id)
+            
+            elif data.get("type") == "typing":
+                receiver_id = data.get("receiver_id")
+                if receiver_id:
+                    await manager.send_personal_message({
+                        "type": "typing",
+                        "sender_id": user_id
+                    }, receiver_id)
+            
+            elif data.get("type") == "read":
+                message_ids = data.get("message_ids", [])
+                if message_ids:
+                    await db.messages.update_many(
+                        {"message_id": {"$in": message_ids}},
+                        {"$set": {"read": True}}
+                    )
+    
+    except WebSocketDisconnect:
+        manager.disconnect(user_id)
+    except Exception as e:
+        logger.error(f"WebSocket error for {user_id}: {e}")
+        manager.disconnect(user_id)
+
+# Include router
 app.include_router(api_router)
 
+# CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
