@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Users, Briefcase, Star, MapPin } from 'lucide-react';
 
 const stats = [
-  { id: 1, label: 'Active Vendors', value: 5000, icon: Briefcase, suffix: '+', color: 'from-blue-500 to-blue-600' },
+  { id: 1, label: 'Active Vendors', value: 5000, icon: Briefcase, suffix: '+', color: 'from-emerald-500 to-green-600' },
   { id: 2, label: 'Happy Customers', value: 50000, icon: Users, suffix: '+', color: 'from-green-500 to-emerald-600' },
-  { id: 3, label: 'Cities Covered', value: 36, icon: MapPin, suffix: '', color: 'from-purple-500 to-indigo-600' },
+  { id: 3, label: 'Cities Covered', value: 36, icon: MapPin, suffix: '', color: 'from-teal-500 to-cyan-600' },
   { id: 4, label: 'Average Rating', value: 4.8, icon: Star, suffix: '/5', color: 'from-yellow-500 to-orange-500' },
 ];
 
@@ -40,7 +40,12 @@ function Counter({ end, duration = 2000, suffix = '' }) {
 
 export default function StatsSection() {
   return (
-    <div className="relative bg-gradient-to-br from-primary via-blue-700 to-blue-900 py-20 md:py-24 overflow-hidden">
+    <div className="relative bg-gradient-to-br from-success via-emerald-600 to-green-800 py-20 md:py-28 overflow-hidden">
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute top-0 left-0 w-96 h-96 bg-white rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-yellow-300 rounded-full blur-3xl"></div>
+      </div>
+
       <div className="absolute inset-0">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.1),transparent_50%)]"></div>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(255,255,255,0.08),transparent_50%)]"></div>
@@ -48,6 +53,9 @@ export default function StatsSection() {
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16">
+          <div className="inline-block mb-4 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full border border-white/30">
+            <span className="text-sm font-semibold text-white">🏆 Proven Track Record</span>
+          </div>
           <h2 className="text-3xl md:text-5xl font-heading font-bold text-white mb-4">
             Trusted Across Nigeria
           </h2>

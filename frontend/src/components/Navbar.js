@@ -15,8 +15,7 @@ export default function Navbar() {
   };
 
   const handleLogin = () => {
-    const redirectUrl = window.location.origin + '/dashboard';
-    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+    navigate('/login');
   };
 
   return (

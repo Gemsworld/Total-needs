@@ -10,6 +10,7 @@ import VendorDetail from './pages/VendorDetail';
 import VendorDashboard from './pages/VendorDashboard';
 import ChatPage from './pages/ChatPage';
 import AuthCallback from './pages/AuthCallback';
+import LoginPage from './pages/LoginPage';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -86,6 +87,7 @@ function AppRouter() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<LoginPage />} />
       <Route path="/search" element={<SearchResults />} />
       <Route path="/vendor/:vendorId" element={<VendorDetail />} />
       <Route

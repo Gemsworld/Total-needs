@@ -60,6 +60,7 @@ class VendorProfile(BaseModel):
     photos: List[str] = []
     rating: float = 0.0
     review_count: int = 0
+    verified: bool = False
     created_at: str
 
 class VendorCreate(BaseModel):
@@ -249,6 +250,7 @@ async def create_vendor(vendor_data: VendorCreate, current_user: User = Depends(
         **vendor_data.model_dump(),
         "rating": 0.0,
         "review_count": 0,
+        "verified": False,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.vendors.insert_one(vendor_doc)
