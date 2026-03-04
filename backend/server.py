@@ -417,6 +417,142 @@ async def logout(request: Request, response: Response):
     response.delete_cookie("session_token", path="/")
     return {"message": "Logged out"}
 
+# Admin Login with Email/Password
+class AdminLoginRequest(BaseModel):
+    email: str
+    password: str
+
+@api_router.post("/auth/admin/login")
+async def admin_login(login_data: AdminLoginRequest, response: Response):
+    """Admin login with email/password"""
+    # Check if admin account exists
+    admin_account = await db.admin_accounts.find_one({"email": login_data.email}, {"_id": 0})
+    
+    if not admin_account:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    # Verify password (using simple hash for demo - in production use bcrypt)
+    password_hash = hashlib.sha256(login_data.password.encode()).hexdigest()
+    if admin_account["password_hash"] != password_hash:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    # Check or create user record
+    user = await db.users.find_one({"email": login_data.email}, {"_id": 0})
+    if not user:
+        user_id = f"admin_{uuid.uuid4().hex[:12]}"
+        user = {
+            "user_id": user_id,
+            "email": login_data.email,
+            "name": admin_account.get("name", "Admin"),
+            "picture": None,
+            "role": "admin",
+            "subscription_plan": "pro",
+            "subscription_expires": None,
+            "phone": None,
+            "language": "en",
+            "push_subscription": None,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.users.insert_one(user)
+    else:
+        user_id = user["user_id"]
+        # Ensure admin role
+        if user.get("role") != "admin":
+            await db.users.update_one({"user_id": user_id}, {"$set": {"role": "admin"}})
+    
+    # Create session
+    session_token = f"admin_session_{uuid.uuid4().hex}"
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+    
+    session_doc = {
+        "user_id": user_id,
+        "session_token": session_token,
+        "expires_at": expires_at.isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.user_sessions.insert_one(session_doc)
+    
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/",
+        max_age=7*24*60*60
+    )
+    
+    # Log admin login
+    await db.admin_logs.insert_one({
+        "log_id": f"log_{uuid.uuid4().hex[:12]}",
+        "admin_id": user_id,
+        "action": "admin_login",
+        "target_type": "session",
+        "target_id": session_token[:20],
+        "details": {"email": login_data.email},
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    updated_user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    return {"user": updated_user, "message": "Login successful"}
+
+@api_router.post("/auth/admin/setup")
+async def setup_admin_account(request: Request):
+    """One-time setup to create default admin account"""
+    # Check if admin already exists
+    existing = await db.admin_accounts.find_one({"email": "admin@totalneeds.ng"}, {"_id": 0})
+    if existing:
+        return {"message": "Admin account already exists", "email": "admin@totalneeds.ng"}
+    
+    # Create default admin account
+    default_password = "TotalNeeds@2024"
+    password_hash = hashlib.sha256(default_password.encode()).hexdigest()
+    
+    admin_doc = {
+        "admin_id": f"admin_{uuid.uuid4().hex[:12]}",
+        "email": "admin@totalneeds.ng",
+        "name": "Total Needs Admin",
+        "password_hash": password_hash,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.admin_accounts.insert_one(admin_doc)
+    
+    return {
+        "message": "Admin account created",
+        "email": "admin@totalneeds.ng",
+        "default_password": default_password,
+        "note": "Please change this password after first login"
+    }
+
+@api_router.put("/auth/admin/change-password")
+async def change_admin_password(request: Request, admin: User = Depends(get_admin_user)):
+    """Change admin password"""
+    body = await request.json()
+    current_password = body.get("current_password")
+    new_password = body.get("new_password")
+    
+    if not current_password or not new_password:
+        raise HTTPException(status_code=400, detail="Current and new password required")
+    
+    if len(new_password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
+    
+    admin_account = await db.admin_accounts.find_one({"email": admin.email}, {"_id": 0})
+    if not admin_account:
+        raise HTTPException(status_code=404, detail="Admin account not found")
+    
+    current_hash = hashlib.sha256(current_password.encode()).hexdigest()
+    if admin_account["password_hash"] != current_hash:
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+    
+    new_hash = hashlib.sha256(new_password.encode()).hexdigest()
+    await db.admin_accounts.update_one(
+        {"email": admin.email},
+        {"$set": {"password_hash": new_hash, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    return {"message": "Password changed successfully"}
+
 # User Settings Routes
 @api_router.put("/users/language")
 async def update_language(data: LanguageUpdate, current_user: User = Depends(get_current_user)):
