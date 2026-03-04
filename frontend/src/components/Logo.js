@@ -2,33 +2,26 @@ import React from 'react';
 
 export default function Logo({ className = '', size = 'default' }) {
   const sizes = {
-    small: { container: 'w-8 h-8', text: 'text-base' },
-    default: { container: 'w-10 h-10', text: 'text-xl' },
-    large: { container: 'w-16 h-16', text: 'text-3xl' }
+    small: 'h-8',
+    default: 'h-10',
+    large: 'h-16'
   };
 
-  const sizeClasses = sizes[size] || sizes.default;
+  const sizeClass = sizes[size] || sizes.default;
 
   return (
-    <div className={`${sizeClasses.container} bg-gradient-to-br from-primary to-blue-700 rounded-lg flex items-center justify-center shadow-lg ${className}`}>
-      <span className={`${sizeClasses.text} font-bold text-white`}>TN</span>
-    </div>
+    <img
+      src="https://customer-assets.emergentagent.com/job_local-artisans-6/artifacts/1vv3tu6w_total%20need%20logo.png"
+      alt="Total Needs Logo"
+      className={`${sizeClass} w-auto ${className}`}
+    />
   );
 }
 
-export function LogoWithText({ className = '', showTagline = false }) {
+export function LogoWithText({ className = '' }) {
   return (
-    <div className={`flex items-center space-x-3 ${className}`}>
-      <Logo />
-      <div>
-        <div className="flex items-center space-x-2">
-          <span className="text-xl md:text-2xl font-heading font-bold text-primary">TOTAL</span>
-          <span className="text-xl md:text-2xl font-heading font-bold text-foreground">NEEDS</span>
-        </div>
-        {showTagline && (
-          <p className="text-xs text-muted-foreground">Your Trusted Local Directory</p>
-        )}
-      </div>
+    <div className={`flex items-center ${className}`}>
+      <Logo size="default" />
     </div>
   );
 }

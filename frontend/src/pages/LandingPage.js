@@ -1,72 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, MapPin, Scissors, Wrench, Utensils, Hammer, Navigation } from 'lucide-react';
+import { Search, MapPin, Navigation } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import CollapsibleCategories from '../components/CollapsibleCategories';
+import FeaturedVendors from '../components/FeaturedVendors';
+import StatsSection from '../components/StatsSection';
+import HowItWorks from '../components/HowItWorks';
+import Testimonials from '../components/Testimonials';
+import VendorCTA from '../components/VendorCTA';
 import { toast } from 'sonner';
-
-const categoryGroups = [
-  {
-    title: 'HOME REPAIRS & MAINTENANCE',
-    items: [
-      { name: 'Plumbing', icon: Wrench, image: 'https://images.unsplash.com/photo-1652990550645-c1fc90691ed2' },
-      { name: 'Electrical Repairs', icon: Hammer, image: 'https://images.unsplash.com/photo-1621905251918-48416bd8575a' },
-      { name: 'Carpentry', icon: Hammer, image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c' },
-      { name: 'House Cleaning', icon: Hammer, image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952' },
-      { name: 'Painting', icon: Hammer, image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828' },
-      { name: 'AC & Refrigerator Repair', icon: Wrench, image: 'https://images.unsplash.com/photo-1635274594959-c0e40eb00cab' },
-      { name: 'Generator Repair', icon: Wrench, image: 'https://images.unsplash.com/photo-1513828583688-c52646db42da' },
-    ]
-  },
-  {
-    title: 'PERSONAL CARE & LIFESTYLE',
-    items: [
-      { name: 'Hairdressing', icon: Scissors, image: 'https://images.unsplash.com/photo-1560066984-138dadb4c035' },
-      { name: 'Barbing', icon: Scissors, image: 'https://images.unsplash.com/photo-1653758265969-b048bb0b328a' },
-      { name: 'Makeup Services', icon: Scissors, image: 'https://images.unsplash.com/photo-1487412912498-0447578fcca8' },
-      { name: 'Fitness Training', icon: Hammer, image: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b' },
-    ]
-  },
-  {
-    title: 'TECH & DIGITAL SERVICES',
-    items: [
-      { name: 'Graphic Design', icon: Hammer, image: 'https://images.unsplash.com/photo-1626785774625-ddcddc3445e9' },
-      { name: 'Web Development', icon: Hammer, image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085' },
-      { name: 'Mobile App Development', icon: Hammer, image: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c' },
-      { name: 'Video Editing', icon: Hammer, image: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d' },
-      { name: 'UI/UX Design', icon: Hammer, image: 'https://images.unsplash.com/photo-1559028012-481c04fa702d' },
-      { name: 'Data Analysis', icon: Hammer, image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71' },
-      { name: 'Virtual Assistant', icon: Hammer, image: 'https://images.unsplash.com/photo-1553877522-43269d4ea984' },
-      { name: 'Social Media Management', icon: Hammer, image: 'https://images.unsplash.com/photo-1611162617474-5b21e879e113' },
-    ]
-  },
-  {
-    title: 'AUTO & MECHANICAL SERVICES',
-    items: [
-      { name: 'Car Mechanic', icon: Wrench, image: 'https://images.unsplash.com/photo-1708745427274-d5de5122fd57' },
-      { name: 'Auto Electrician', icon: Wrench, image: 'https://images.unsplash.com/photo-1487754180451-c456f719a1fc' },
-      { name: 'Car Wash & Detailing', icon: Hammer, image: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785' },
-    ]
-  },
-  {
-    title: 'EDUCATION & TRAINING',
-    items: [
-      { name: 'Home Tutor', icon: Hammer, image: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b' },
-      { name: 'Online Tutor', icon: Hammer, image: 'https://images.unsplash.com/photo-1516534775068-ba3e7458af70' },
-      { name: 'Driving Instructor', icon: Hammer, image: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d' },
-    ]
-  },
-  {
-    title: 'EVENTS & HOSPITALITY',
-    items: [
-      { name: 'Event Planner', icon: Utensils, image: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3' },
-      { name: 'Catering Services', icon: Utensils, image: 'https://images.unsplash.com/photo-1665332195309-9d75071138f0' },
-      { name: 'Photography & Videography', icon: Hammer, image: 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e' },
-    ]
-  },
-];
 
 export default function LandingPage() {
   const [keyword, setKeyword] = useState('');
@@ -115,42 +60,59 @@ export default function LandingPage() {
     }
   };
 
+  const handleCategoryClick = (categoryName) => {
+    setKeyword(categoryName);
+    setShowLocation(true);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       
-      <div className="relative bg-gradient-to-br from-primary via-primary to-blue-900 text-white overflow-hidden">
-        <div className="absolute inset-0 bg-black/10"></div>
-        <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(255,255,255,0.1) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(255,255,255,0.1) 0%, transparent 50%)' }}></div>
+      <div className="relative bg-gradient-to-br from-primary via-blue-700 to-blue-900 text-white overflow-hidden">
+        <div className="absolute inset-0">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.1),transparent_50%)]"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(255,255,255,0.08),transparent_50%)]"></div>
+          <div className="absolute top-0 left-0 w-full h-full opacity-10">
+            <div className="absolute top-20 left-10 w-72 h-72 bg-white rounded-full blur-3xl"></div>
+            <div className="absolute bottom-20 right-10 w-96 h-96 bg-destructive rounded-full blur-3xl"></div>
+          </div>
+        </div>
         
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32 lg:py-40">
           <div className="text-center max-w-4xl mx-auto">
-            <h1 className="text-4xl md:text-6xl font-heading font-bold tracking-tight mb-6" data-testid="hero-title">
-              Find Trusted Local Vendors<br />Across Nigeria
+            <div className="inline-block mb-6 px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full border border-white/20">
+              <span className="text-sm font-medium">🇳🇬 Nigeria's #1 Local Services Platform</span>
+            </div>
+            
+            <h1 className="text-4xl md:text-6xl lg:text-7xl font-heading font-bold tracking-tight mb-6 leading-tight" data-testid="hero-title">
+              Find Trusted Local Vendors<br />
+              <span className="bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">Across Nigeria</span>
             </h1>
-            <p className="text-lg md:text-xl text-white/90 mb-12">
+            
+            <p className="text-lg md:text-xl lg:text-2xl text-white/90 mb-12 leading-relaxed">
               Connect with skilled artisans, service providers, and businesses in your area
             </p>
 
-            <div className="bg-white rounded-2xl shadow-2xl p-6 md:p-8">
+            <div className="bg-white rounded-3xl shadow-2xl p-6 md:p-8 backdrop-blur-lg">
               {!showLocation ? (
                 <div className="space-y-4" data-testid="keyword-search-section">
                   <div className="flex flex-col md:flex-row gap-4">
                     <div className="flex-1">
                       <Input
                         data-testid="search-keyword-input"
-                        placeholder="What service do you need? (e.g., barber, plumber, restaurant)"
+                        placeholder="What service do you need? (e.g., barber, plumber, web developer)"
                         value={keyword}
                         onChange={(e) => setKeyword(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && handleKeywordSearch()}
-                        className="h-14 text-lg px-6 border-0 shadow-md focus-visible:ring-2 focus-visible:ring-primary"
+                        className="h-16 text-lg px-6 border-2 border-gray-200 focus:border-primary rounded-2xl shadow-sm"
                       />
                     </div>
                     <Button
                       data-testid="search-keyword-button"
                       onClick={handleKeywordSearch}
                       size="lg"
-                      className="h-14 px-8 bg-primary hover:bg-primary/90 text-white text-lg font-semibold shadow-lg hover:shadow-xl transition-all"
+                      className="h-16 px-10 bg-primary hover:bg-primary/90 text-white text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all"
                     >
                       <Search className="w-5 h-5 mr-2" />
                       Search
@@ -159,14 +121,14 @@ export default function LandingPage() {
                 </div>
               ) : (
                 <div className="space-y-4" data-testid="location-search-section">
-                  <div className="text-left mb-2">
-                    <p className="text-sm text-muted-foreground">Searching for: <span className="font-semibold text-foreground">{keyword}</span></p>
+                  <div className="text-left mb-3">
+                    <p className="text-sm text-muted-foreground">Searching for: <span className="font-semibold text-foreground text-base">{keyword}</span></p>
                   </div>
                   <div className="flex flex-col md:flex-row gap-4">
                     <div className="flex-1">
                       <Input
                         data-testid="search-location-input"
-                        placeholder="Enter your location (e.g., Abuja, Lagos)"
+                        placeholder="Enter your location (e.g., Abuja, Lagos, Port Harcourt)"
                         value={useGPS ? 'Using GPS location' : location}
                         onChange={(e) => {
                           setLocation(e.target.value);
@@ -174,7 +136,7 @@ export default function LandingPage() {
                         }}
                         onKeyPress={(e) => e.key === 'Enter' && handleLocationSearch()}
                         disabled={useGPS}
-                        className="h-14 text-lg px-6 border-0 shadow-md focus-visible:ring-2 focus-visible:ring-primary"
+                        className="h-16 text-lg px-6 border-2 border-gray-200 focus:border-primary rounded-2xl shadow-sm"
                       />
                     </div>
                     <Button
@@ -182,7 +144,7 @@ export default function LandingPage() {
                       onClick={requestLocation}
                       size="lg"
                       variant="outline"
-                      className="h-14 px-6 border-2"
+                      className="h-16 px-6 border-2 border-primary text-primary hover:bg-primary/5 rounded-2xl"
                     >
                       <Navigation className="w-5 h-5 mr-2" />
                       Use GPS
@@ -191,35 +153,60 @@ export default function LandingPage() {
                       data-testid="search-location-button"
                       onClick={handleLocationSearch}
                       size="lg"
-                      className="h-14 px-8 bg-destructive hover:bg-destructive/90 text-white text-lg font-semibold shadow-lg hover:shadow-xl transition-all"
+                      className="h-16 px-10 bg-destructive hover:bg-destructive/90 text-white text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all"
                     >
                       Find Vendors
                     </Button>
                   </div>
                   <button
                     onClick={() => setShowLocation(false)}
-                    className="text-sm text-muted-foreground hover:text-foreground underline"
+                    className="text-sm text-muted-foreground hover:text-foreground underline transition-colors"
                   >
                     ← Change search keyword
                   </button>
                 </div>
               )}
             </div>
+            
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-sm text-white/80">
+              <span>Popular searches:</span>
+              {['Barber', 'Plumber', 'Web Developer', 'Catering'].map((term) => (
+                <button
+                  key={term}
+                  onClick={() => {
+                    setKeyword(term);
+                    setShowLocation(true);
+                  }}
+                  className="px-4 py-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-full border border-white/20 transition-all"
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-5xl font-heading font-semibold tracking-tight mb-4">Popular Categories</h2>
-          <p className="text-lg text-muted-foreground">Explore services by category</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
+        <div className="text-center mb-16">
+          <h2 className="text-3xl md:text-5xl font-heading font-bold tracking-tight mb-4">
+            Explore Our Services
+          </h2>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            Find trusted professionals across Nigeria for all your needs
+          </p>
         </div>
 
         {categoryGroups.map((group, groupIndex) => (
-          <div key={groupIndex} className="mb-12">
-            <h3 className="text-xl md:text-2xl font-heading font-semibold mb-6 text-primary">
-              {group.title}
-            </h3>
+          <div key={groupIndex} className="mb-16">
+            <div className="flex items-center mb-8">
+              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent"></div>
+              <h3 className="text-xl md:text-2xl font-heading font-bold px-6 text-primary">
+                {group.title}
+              </h3>
+              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent"></div>
+            </div>
+            
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
               {group.items.map((cat, index) => {
                 const Icon = cat.icon;
@@ -231,19 +218,28 @@ export default function LandingPage() {
                       setShowLocation(true);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="group relative overflow-hidden rounded-xl bg-card border border-border shadow-sm hover:shadow-lg transition-all duration-300"
+                    className="group relative"
                     data-testid={`category-${cat.name.toLowerCase().replace(/\s+/g, '-')}`}
                   >
-                    <div className="aspect-[4/3] relative">
-                      <img
-                        src={cat.image}
-                        alt={cat.name}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center text-white px-2">
-                        <Icon className="w-8 h-8 mb-2" />
-                        <span className="text-sm md:text-base font-semibold text-center">{cat.name}</span>
+                    <div className="relative bg-white rounded-2xl p-6 md:p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border border-gray-100 hover:border-primary/20 transform hover:-translate-y-2">
+                      <div className="absolute inset-0 bg-gradient-to-br opacity-0 group-hover:opacity-5 rounded-2xl transition-opacity duration-300" 
+                           style={{ backgroundImage: `linear-gradient(135deg, ${cat.color.split(' ')[0].replace('from-', '')}, ${cat.color.split(' ')[1].replace('to-', '')})` }}>
+                      </div>
+                      
+                      <div className="relative z-10 flex flex-col items-center">
+                        <div className={`w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br ${cat.color} 
+                                      flex items-center justify-center mb-4 shadow-lg 
+                                      transform group-hover:scale-110 group-hover:rotate-3 transition-all duration-300`}>
+                          <Icon className="w-8 h-8 md:w-10 md:h-10 text-white" strokeWidth={2} />
+                        </div>
+                        
+                        <h4 className="text-sm md:text-base font-semibold text-center text-gray-800 group-hover:text-primary transition-colors">
+                          {cat.name}
+                        </h4>
+                      </div>
+                      
+                      <div className="absolute -bottom-1 -right-1 w-20 h-20 bg-gradient-to-br opacity-10 rounded-full blur-2xl group-hover:opacity-20 transition-opacity"
+                           style={{ backgroundImage: `linear-gradient(135deg, ${cat.color.split(' ')[0].replace('from-', '')}, ${cat.color.split(' ')[1].replace('to-', '')})` }}>
                       </div>
                     </div>
                   </button>
@@ -254,24 +250,61 @@ export default function LandingPage() {
         ))}
       </div>
 
-      <div className="bg-secondary/50 py-16 md:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative bg-gradient-to-br from-success via-emerald-600 to-green-700 py-20 md:py-28 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(255,255,255,0.1),transparent_50%)]"></div>
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_70%,rgba(255,255,255,0.08),transparent_50%)]"></div>
+        
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto">
-            <h2 className="text-3xl md:text-5xl font-heading font-semibold tracking-tight mb-6">Are You a Vendor?</h2>
-            <p className="text-lg text-muted-foreground mb-8">
-              Join Total Needs and connect with thousands of customers looking for your services
+            <div className="inline-block mb-6 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full border border-white/30">
+              <span className="text-sm font-medium text-white">For Business Owners</span>
+            </div>
+            
+            <h2 className="text-3xl md:text-5xl lg:text-6xl font-heading font-bold tracking-tight mb-6 text-white">
+              Are You a Vendor?
+            </h2>
+            
+            <p className="text-lg md:text-xl text-white/95 mb-10 leading-relaxed">
+              Join Total Needs and connect with thousands of customers looking for your services.<br />
+              Get discovered, grow your business, and increase your revenue.
             </p>
-            <Button
-              data-testid="vendor-signup-button"
-              size="lg"
-              onClick={() => {
-                const redirectUrl = window.location.origin + '/dashboard';
-                window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
-              }}
-              className="h-12 px-8 bg-success hover:bg-success/90 text-white text-lg font-semibold shadow-lg"
-            >
-              List Your Business
-            </Button>
+            
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button
+                data-testid="vendor-signup-button"
+                size="lg"
+                onClick={() => {
+                  const redirectUrl = window.location.origin + '/dashboard';
+                  window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+                }}
+                className="h-16 px-10 bg-white hover:bg-gray-50 text-success text-lg font-bold rounded-2xl shadow-2xl hover:shadow-xl transition-all"
+              >
+                List Your Business Free
+              </Button>
+              
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="h-16 px-10 bg-transparent border-2 border-white text-white hover:bg-white/10 text-lg font-semibold rounded-2xl transition-all"
+              >
+                Learn More
+              </Button>
+            </div>
+            
+            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                { icon: '🎯', title: 'Get Discovered', desc: 'Reach customers actively searching for your services' },
+                { icon: '📈', title: 'Grow Revenue', desc: 'Increase bookings and build your client base' },
+                { icon: '⭐', title: 'Build Trust', desc: 'Collect reviews and showcase your expertise' }
+              ].map((feature, i) => (
+                <div key={i} className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+                  <div className="text-4xl mb-3">{feature.icon}</div>
+                  <h3 className="text-lg font-bold text-white mb-2">{feature.title}</h3>
+                  <p className="text-sm text-white/80">{feature.desc}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
