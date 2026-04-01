@@ -1,8 +1,8 @@
-// Main App Navigator
+// Main App Navigator - Expo Version
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../config';
 import { useAuth } from '../hooks/useAuth';
 
@@ -129,19 +129,19 @@ function MainTabs() {
               iconName = focused ? 'home' : 'home-outline';
               break;
             case 'Dashboard':
-              iconName = focused ? 'view-dashboard' : 'view-dashboard-outline';
+              iconName = focused ? 'grid' : 'grid-outline';
               break;
             case 'Messages':
-              iconName = focused ? 'message' : 'message-outline';
+              iconName = focused ? 'chatbubbles' : 'chatbubbles-outline';
               break;
             case 'Profile':
-              iconName = focused ? 'account' : 'account-outline';
+              iconName = focused ? 'person' : 'person-outline';
               break;
             default:
-              iconName = 'circle';
+              iconName = 'ellipse';
           }
           
-          return <Icon name={iconName} size={size} color={color} />;
+          return <Ionicons name={iconName} size={size} color={color} />;
         },
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.gray[400],

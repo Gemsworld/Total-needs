@@ -10,14 +10,15 @@ import {
   Image,
   FlatList,
   Dimensions,
-  StatusBar,
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { StatusBar } from 'expo-status-bar';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONT_SIZES } from '../config';
 import { vendorsAPI, CATEGORIES } from '../services/api';
-import LinearGradient from 'react-native-linear-gradient';
+
+const Icon = MaterialCommunityIcons;
 
 const { width } = Dimensions.get('window');
 
@@ -99,7 +100,7 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.futuristicDark} />
+      <StatusBar style="light" />
       
       <ScrollView
         refreshControl={

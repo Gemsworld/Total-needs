@@ -11,10 +11,12 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONT_SIZES } from '../config';
 import { vendorsAPI, userAPI } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
+
+const Icon = MaterialCommunityIcons;
 
 export default function VendorDetailScreen({ navigation, route }) {
   const { vendorId } = route.params;

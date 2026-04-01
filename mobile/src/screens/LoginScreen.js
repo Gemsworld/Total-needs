@@ -10,16 +10,11 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONT_SIZES } from '../config';
 import { useAuth } from '../hooks/useAuth';
 
-// Configure Google Sign-In
-GoogleSignin.configure({
-  webClientId: 'YOUR_WEB_CLIENT_ID', // Replace with your Google OAuth Web Client ID
-  offlineAccess: true,
-});
+const Icon = MaterialCommunityIcons;
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -29,23 +24,16 @@ export default function LoginScreen() {
     try {
       setLoading(true);
       
-      // Check if Google Play Services are available
-      await GoogleSignin.hasPlayServices();
-      
-      // Sign in with Google
-      const userInfo = await GoogleSignin.signIn();
-      const { idToken } = await GoogleSignin.getTokens();
-      
-      // Send token to backend for authentication
-      const result = await login(idToken);
-      
-      if (!result.success) {
-        Alert.alert('Login Failed', result.error || 'Please try again');
-      }
+      // For Expo, we'll use a web-based OAuth flow
+      // In production, configure with @react-native-google-signin/google-signin or expo-auth-session
+      Alert.alert(
+        'Google Sign-In',
+        'Google Sign-In requires additional configuration. Please follow the deployment guide to set up Google OAuth credentials.',
+        [{ text: 'OK', onPress: () => setLoading(false) }]
+      );
     } catch (error) {
       console.error('Google Sign-In Error:', error);
       Alert.alert('Sign In Error', 'Failed to sign in with Google. Please try again.');
-    } finally {
       setLoading(false);
     }
   };

@@ -1,8 +1,10 @@
-// Total Needs Mobile App - Main Entry Point
+// Total Needs Mobile App - Main Entry Point (Expo)
+import 'react-native-gesture-handler';
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { StatusBar } from 'expo-status-bar';
 import AppNavigator from './src/navigation/AppNavigator';
 import { AuthProvider } from './src/hooks/useAuth';
 import { StyleSheet } from 'react-native';
@@ -13,6 +15,7 @@ export default function App() {
       <SafeAreaProvider>
         <AuthProvider>
           <NavigationContainer>
+            <StatusBar style="auto" />
             <AppNavigator />
           </NavigationContainer>
         </AuthProvider>

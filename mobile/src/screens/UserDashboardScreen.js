@@ -9,10 +9,12 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONT_SIZES } from '../config';
 import { userAPI } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
+
+const Icon = MaterialCommunityIcons;
 
 export default function UserDashboardScreen({ navigation }) {
   const { user } = useAuth();

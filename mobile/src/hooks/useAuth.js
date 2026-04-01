@@ -1,6 +1,6 @@
-// Authentication Hook for React Native
+// Authentication Hook for Expo/React Native
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import axios from 'axios';
 import { API_URL } from '../config';
 
@@ -17,8 +17,8 @@ export function AuthProvider({ children }) {
 
   const loadStoredAuth = async () => {
     try {
-      const storedToken = await AsyncStorage.getItem('authToken');
-      const storedUser = await AsyncStorage.getItem('user');
+      const storedToken = await SecureStore.getItemAsync('authToken');
+      const storedUser = await SecureStore.getItemAsync('user');
       
       if (storedToken && storedUser) {
         setToken(storedToken);
@@ -42,9 +42,9 @@ export function AuthProvider({ children }) {
       
       const { user: userData, token: authToken } = response.data;
       
-      // Store in AsyncStorage
-      await AsyncStorage.setItem('authToken', authToken);
-      await AsyncStorage.setItem('user', JSON.stringify(userData));
+      // Store in SecureStore
+      await SecureStore.setItemAsync('authToken', authToken);
+      await SecureStore.setItemAsync('user', JSON.stringify(userData));
       
       // Set state and axios header
       setToken(authToken);
@@ -60,8 +60,8 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     try {
-      await AsyncStorage.removeItem('authToken');
-      await AsyncStorage.removeItem('user');
+      await SecureStore.deleteItemAsync('authToken');
+      await SecureStore.deleteItemAsync('user');
       delete axios.defaults.headers.common['Authorization'];
       setToken(null);
       setUser(null);
@@ -72,7 +72,7 @@ export function AuthProvider({ children }) {
 
   const updateUser = async (userData) => {
     try {
-      await AsyncStorage.setItem('user', JSON.stringify(userData));
+      await SecureStore.setItemAsync('user', JSON.stringify(userData));
       setUser(userData);
     } catch (error) {
       console.error('Update user error:', error);

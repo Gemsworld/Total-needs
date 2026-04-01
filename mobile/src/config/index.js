@@ -1,6 +1,8 @@
-// API Configuration
-// Replace with your production API URL when deploying
-export const API_URL = 'https://local-artisans-6.preview.emergentagent.com/api';
+// API Configuration - Expo
+import Constants from 'expo-constants';
+
+// API URL - Replace with your production URL when deploying
+export const API_URL = Constants.expoConfig?.extra?.apiUrl || 'https://local-artisans-6.preview.emergentagent.com/api';
 
 // App Configuration
 export const APP_CONFIG = {

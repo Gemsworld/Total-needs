@@ -11,9 +11,11 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONT_SIZES } from '../config';
 import { vendorsAPI } from '../services/api';
+
+const Icon = MaterialCommunityIcons;
 
 export default function SearchScreen({ navigation, route }) {
   const { keyword = '', category = '' } = route.params || {};

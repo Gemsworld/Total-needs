@@ -10,10 +10,12 @@ import {
   TextInput,
   ScrollView,
 } from 'react-native';
-import Geolocation from 'react-native-geolocation-service';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Location from 'expo-location';
+import * as SecureStore from 'expo-secure-store';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONT_SIZES } from '../config';
+
+const Icon = MaterialCommunityIcons;
 
 export default function LocationTrackerScreen({ navigation, route }) {
   const { vendor } = route.params || {};
@@ -35,7 +37,7 @@ export default function LocationTrackerScreen({ navigation, route }) {
 
   const loadEmergencyContacts = async () => {
     try {
-      const saved = await AsyncStorage.getItem('emergencyContacts');
+      const saved = await SecureStore.getItemAsync('emergencyContacts');
       if (saved) {
         setEmergencyContacts(JSON.parse(saved));
       }
@@ -46,7 +48,7 @@ export default function LocationTrackerScreen({ navigation, route }) {
 
   const saveEmergencyContacts = async (contacts) => {
     try {
-      await AsyncStorage.setItem('emergencyContacts', JSON.stringify(contacts));
+      await SecureStore.setItemAsync('emergencyContacts', JSON.stringify(contacts));
       setEmergencyContacts(contacts);
     } catch (error) {
       console.error('Error saving contacts:', error);
@@ -68,36 +70,47 @@ export default function LocationTrackerScreen({ navigation, route }) {
     saveEmergencyContacts(updated);
   };
 
-  const startTracking = () => {
-    Geolocation.getCurrentPosition(
-      (position) => {
-        setCurrentLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
-        setIsTracking(true);
+  const startTracking = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Denied', 'Please enable location permissions in settings.');
+        return;
+      }
 
-        watchId.current = Geolocation.watchPosition(
-          (pos) => {
-            setCurrentLocation({
-              lat: pos.coords.latitude,
-              lng: pos.coords.longitude,
-            });
-          },
-          (error) => console.error(error),
-          { enableHighAccuracy: true, distanceFilter: 10 }
-        );
-      },
-      (error) => {
-        Alert.alert('Error', 'Unable to get location. Please enable GPS.');
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
-    );
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      });
+      
+      setCurrentLocation({
+        lat: location.coords.latitude,
+        lng: location.coords.longitude,
+      });
+      setIsTracking(true);
+
+      // Start watching location
+      watchId.current = await Location.watchPositionAsync(
+        {
+          accuracy: Location.Accuracy.High,
+          timeInterval: 5000,
+          distanceInterval: 10,
+        },
+        (loc) => {
+          setCurrentLocation({
+            lat: loc.coords.latitude,
+            lng: loc.coords.longitude,
+          });
+        }
+      );
+    } catch (error) {
+      console.error('Location error:', error);
+      Alert.alert('Error', 'Unable to get location. Please enable GPS.');
+    }
   };
 
   const stopTracking = () => {
     if (watchId.current) {
-      Geolocation.clearWatch(watchId.current);
+      watchId.current.remove();
       watchId.current = null;
     }
     setIsTracking(false);
