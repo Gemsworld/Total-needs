@@ -80,12 +80,12 @@ export default function Testimonials() {
             <Quote className="w-12 h-12 text-primary/20 mb-6" />
             
             <div className="flex flex-col md:flex-row items-center gap-8 mb-8">
-              <div className="relative">
+              <div className="relative flex-shrink-0">
                 <div className="w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden ring-4 ring-primary/10">
                   <img
                     src={current.image}
                     alt={current.name}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                 </div>
                 <div className="absolute -bottom-2 -right-2 bg-success text-white px-3 py-1 rounded-full text-xs font-bold">

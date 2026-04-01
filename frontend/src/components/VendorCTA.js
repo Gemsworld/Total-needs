@@ -69,11 +69,11 @@ export default function VendorCTA() {
           </div>
 
           <div className="order-1 lg:order-2 relative">
-            <div className="relative rounded-3xl overflow-hidden shadow-2xl">
+            <div className="relative rounded-3xl overflow-hidden shadow-2xl aspect-[4/3] md:aspect-[3/4]">
               <img
                 src="https://images.unsplash.com/photo-1659904577828-85836db5a45f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1Mjh8MHwxfHNlYXJjaHwxfHxBZnJpY2FuJTIwYnVzaW5lc3MlMjBwcm9mZXNzaW9uYWxzJTIwTmlnZXJpYW4lMjB3b3JrZXJzfGVufDB8fHx8MTc3NTA0MTkxNHww&ixlib=rb-4.1.0&q=85"
                 alt="Nigerian Professional"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-top"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-success/20 to-transparent"></div>
             </div>
