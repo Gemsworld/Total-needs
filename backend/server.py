@@ -2211,6 +2211,359 @@ async def get_user_dashboard_summary(current_user: User = Depends(get_current_us
         logger.error(f"Get dashboard summary error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+# =====================
+# ADMIN ANALYTICS
+# =====================
+
+@api_router.get("/admin/analytics/overview")
+async def get_admin_analytics_overview(current_user: User = Depends(get_current_user)):
+    """Get comprehensive analytics overview for admin dashboard"""
+    # Check admin status
+    is_admin = current_user.role == "admin" or current_user.email in ADMIN_EMAILS
+    if not is_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        # Basic counts
+        total_users = await db.users.count_documents({})
+        total_vendors = await db.vendors.count_documents({})
+        verified_vendors = await db.vendors.count_documents({"verified": True})
+        pending_verifications = await db.verifications.count_documents({"status": "pending"})
+        total_reviews = await db.reviews.count_documents({})
+        total_bookings = await db.bookings.count_documents({})
+        total_conversations = await db.conversations.count_documents({})
+        
+        # Subscription breakdown
+        free_vendors = await db.vendors.count_documents({"subscription_plan": {"$in": ["free", None]}})
+        premium_vendors = await db.vendors.count_documents({"subscription_plan": "premium"})
+        pro_vendors = await db.vendors.count_documents({"subscription_plan": "pro"})
+        
+        # Calculate estimated revenue (monthly)
+        premium_revenue = premium_vendors * 5000  # ₦5,000/month
+        pro_revenue = pro_vendors * 15000  # ₦15,000/month
+        total_revenue = premium_revenue + pro_revenue
+        
+        return {
+            "users": {
+                "total": total_users,
+                "growth": 0  # Will be calculated in growth endpoint
+            },
+            "vendors": {
+                "total": total_vendors,
+                "verified": verified_vendors,
+                "pending_verification": pending_verifications,
+                "verification_rate": round((verified_vendors / total_vendors * 100) if total_vendors > 0 else 0, 1)
+            },
+            "subscriptions": {
+                "free": free_vendors,
+                "premium": premium_vendors,
+                "pro": pro_vendors
+            },
+            "revenue": {
+                "monthly_estimate": total_revenue,
+                "premium_revenue": premium_revenue,
+                "pro_revenue": pro_revenue,
+                "currency": "NGN"
+            },
+            "engagement": {
+                "total_reviews": total_reviews,
+                "total_bookings": total_bookings,
+                "total_conversations": total_conversations
+            }
+        }
+    except Exception as e:
+        logger.error(f"Admin analytics overview error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/admin/analytics/growth")
+async def get_admin_growth_analytics(days: int = 30, current_user: User = Depends(get_current_user)):
+    """Get user and vendor growth over time"""
+    is_admin = current_user.role == "admin" or current_user.email in ADMIN_EMAILS
+    if not is_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        # Calculate date range
+        end_date = datetime.now(timezone.utc)
+        start_date = end_date - timedelta(days=days)
+        
+        # User growth by day
+        user_growth = []
+        vendor_growth = []
+        
+        for i in range(days):
+            day_start = start_date + timedelta(days=i)
+            day_end = day_start + timedelta(days=1)
+            day_str = day_start.strftime("%Y-%m-%d")
+            
+            # Count users created on this day
+            users_count = await db.users.count_documents({
+                "created_at": {
+                    "$gte": day_start.isoformat(),
+                    "$lt": day_end.isoformat()
+                }
+            })
+            
+            # Count vendors created on this day
+            vendors_count = await db.vendors.count_documents({
+                "created_at": {
+                    "$gte": day_start.isoformat(),
+                    "$lt": day_end.isoformat()
+                }
+            })
+            
+            user_growth.append({"date": day_str, "count": users_count})
+            vendor_growth.append({"date": day_str, "count": vendors_count})
+        
+        # Calculate totals for period
+        total_new_users = sum(d["count"] for d in user_growth)
+        total_new_vendors = sum(d["count"] for d in vendor_growth)
+        
+        return {
+            "period_days": days,
+            "user_growth": {
+                "data": user_growth,
+                "total_new": total_new_users,
+                "average_per_day": round(total_new_users / days, 1) if days > 0 else 0
+            },
+            "vendor_growth": {
+                "data": vendor_growth,
+                "total_new": total_new_vendors,
+                "average_per_day": round(total_new_vendors / days, 1) if days > 0 else 0
+            }
+        }
+    except Exception as e:
+        logger.error(f"Admin growth analytics error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/admin/analytics/categories")
+async def get_admin_category_analytics(current_user: User = Depends(get_current_user)):
+    """Get popular categories and service distribution"""
+    is_admin = current_user.role == "admin" or current_user.email in ADMIN_EMAILS
+    if not is_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        # Aggregate vendors by category
+        pipeline = [
+            {"$group": {"_id": "$category", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}},
+            {"$limit": 20}
+        ]
+        
+        category_stats = await db.vendors.aggregate(pipeline).to_list(20)
+        
+        # Format results
+        categories = []
+        total_vendors = sum(c["count"] for c in category_stats)
+        
+        for cat in category_stats:
+            if cat["_id"]:
+                categories.append({
+                    "name": cat["_id"],
+                    "count": cat["count"],
+                    "percentage": round((cat["count"] / total_vendors * 100) if total_vendors > 0 else 0, 1)
+                })
+        
+        return {
+            "categories": categories,
+            "total_categories": len(categories),
+            "total_vendors": total_vendors
+        }
+    except Exception as e:
+        logger.error(f"Admin category analytics error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/admin/analytics/geographic")
+async def get_admin_geographic_analytics(current_user: User = Depends(get_current_user)):
+    """Get geographic distribution of vendors and users"""
+    is_admin = current_user.role == "admin" or current_user.email in ADMIN_EMAILS
+    if not is_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        # Aggregate vendors by city/location
+        # Extract city from address field
+        vendors = await db.vendors.find({}, {"_id": 0, "address": 1, "city": 1}).to_list(1000)
+        
+        city_counts = {}
+        for vendor in vendors:
+            # Try to extract city from address or use city field
+            city = vendor.get("city", "")
+            if not city and vendor.get("address"):
+                # Try to extract city from address (last part usually)
+                address_parts = vendor["address"].split(",")
+                if len(address_parts) >= 2:
+                    city = address_parts[-1].strip()
+                elif len(address_parts) == 1:
+                    city = address_parts[0].strip()
+            
+            if city:
+                city = city.strip()
+                city_counts[city] = city_counts.get(city, 0) + 1
+        
+        # Sort by count and format
+        sorted_cities = sorted(city_counts.items(), key=lambda x: x[1], reverse=True)
+        total = sum(c[1] for c in sorted_cities)
+        
+        geographic_data = []
+        for city, count in sorted_cities[:15]:  # Top 15 cities
+            geographic_data.append({
+                "city": city,
+                "vendor_count": count,
+                "percentage": round((count / total * 100) if total > 0 else 0, 1)
+            })
+        
+        return {
+            "distribution": geographic_data,
+            "total_locations": len(city_counts),
+            "total_vendors": total
+        }
+    except Exception as e:
+        logger.error(f"Admin geographic analytics error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/admin/analytics/engagement")
+async def get_admin_engagement_analytics(days: int = 30, current_user: User = Depends(get_current_user)):
+    """Get engagement metrics (bookings, messages, reviews over time)"""
+    is_admin = current_user.role == "admin" or current_user.email in ADMIN_EMAILS
+    if not is_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        end_date = datetime.now(timezone.utc)
+        start_date = end_date - timedelta(days=days)
+        
+        # Aggregate engagement data
+        bookings_data = []
+        reviews_data = []
+        messages_data = []
+        
+        for i in range(days):
+            day_start = start_date + timedelta(days=i)
+            day_end = day_start + timedelta(days=1)
+            day_str = day_start.strftime("%Y-%m-%d")
+            
+            # Count bookings
+            bookings_count = await db.bookings.count_documents({
+                "created_at": {
+                    "$gte": day_start.isoformat(),
+                    "$lt": day_end.isoformat()
+                }
+            })
+            
+            # Count reviews
+            reviews_count = await db.reviews.count_documents({
+                "created_at": {
+                    "$gte": day_start.isoformat(),
+                    "$lt": day_end.isoformat()
+                }
+            })
+            
+            # Count service requests
+            requests_count = await db.service_requests.count_documents({
+                "created_at": {
+                    "$gte": day_start.isoformat(),
+                    "$lt": day_end.isoformat()
+                }
+            })
+            
+            bookings_data.append({"date": day_str, "count": bookings_count})
+            reviews_data.append({"date": day_str, "count": reviews_count})
+            messages_data.append({"date": day_str, "count": requests_count})
+        
+        # Calculate totals
+        total_bookings = sum(d["count"] for d in bookings_data)
+        total_reviews = sum(d["count"] for d in reviews_data)
+        total_requests = sum(d["count"] for d in messages_data)
+        
+        # Get booking status breakdown
+        pending_bookings = await db.bookings.count_documents({"status": "pending"})
+        confirmed_bookings = await db.bookings.count_documents({"status": "confirmed"})
+        completed_bookings = await db.bookings.count_documents({"status": "completed"})
+        cancelled_bookings = await db.bookings.count_documents({"status": "cancelled"})
+        
+        return {
+            "period_days": days,
+            "bookings": {
+                "data": bookings_data,
+                "total": total_bookings,
+                "status_breakdown": {
+                    "pending": pending_bookings,
+                    "confirmed": confirmed_bookings,
+                    "completed": completed_bookings,
+                    "cancelled": cancelled_bookings
+                }
+            },
+            "reviews": {
+                "data": reviews_data,
+                "total": total_reviews
+            },
+            "service_requests": {
+                "data": messages_data,
+                "total": total_requests
+            }
+        }
+    except Exception as e:
+        logger.error(f"Admin engagement analytics error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/admin/analytics/revenue")
+async def get_admin_revenue_analytics(current_user: User = Depends(get_current_user)):
+    """Get detailed revenue analytics"""
+    is_admin = current_user.role == "admin" or current_user.email in ADMIN_EMAILS
+    if not is_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        # Get subscription counts
+        free_count = await db.vendors.count_documents({"subscription_plan": {"$in": ["free", None, ""]}})
+        premium_count = await db.vendors.count_documents({"subscription_plan": "premium"})
+        pro_count = await db.vendors.count_documents({"subscription_plan": "pro"})
+        
+        # Pricing
+        premium_price = 5000
+        pro_price = 15000
+        
+        # Calculate revenue
+        monthly_premium = premium_count * premium_price
+        monthly_pro = pro_count * pro_price
+        monthly_total = monthly_premium + monthly_pro
+        
+        # Projected annual
+        annual_revenue = monthly_total * 12
+        
+        # Conversion rate
+        total_vendors = free_count + premium_count + pro_count
+        paid_vendors = premium_count + pro_count
+        conversion_rate = round((paid_vendors / total_vendors * 100) if total_vendors > 0 else 0, 1)
+        
+        return {
+            "monthly": {
+                "total": monthly_total,
+                "premium": monthly_premium,
+                "pro": monthly_pro,
+                "currency": "NGN"
+            },
+            "annual_projected": annual_revenue,
+            "subscriptions": {
+                "free": free_count,
+                "premium": premium_count,
+                "pro": pro_count,
+                "total": total_vendors,
+                "paid_percentage": conversion_rate
+            },
+            "pricing": {
+                "premium": premium_price,
+                "pro": pro_price,
+                "currency": "NGN"
+            },
+            "average_revenue_per_vendor": round(monthly_total / total_vendors if total_vendors > 0 else 0, 2)
+        }
+    except Exception as e:
+        logger.error(f"Admin revenue analytics error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # Include router
 app.include_router(api_router)
 

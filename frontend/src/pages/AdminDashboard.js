@@ -8,11 +8,12 @@ import { Badge } from '../components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import Navbar from '../components/Navbar';
 import AdminSecuritySettings from '../components/AdminSecuritySettings';
+import AdminAnalytics from '../components/AdminAnalytics';
 import { toast } from 'sonner';
 import {
   Shield, Users, Store, CheckCircle, XCircle, Clock, Star,
   TrendingUp, AlertCircle, Search, ChevronLeft, ChevronRight,
-  Trash2, UserCog, Activity, BarChart3, Eye, Settings
+  Trash2, UserCog, Activity, BarChart3, Eye, Settings, PieChart
 } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -338,13 +339,20 @@ export default function AdminDashboard() {
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="bg-slate-800/50 p-1 rounded-xl border border-slate-700">
+          <TabsList className="bg-slate-800/50 p-1 rounded-xl border border-slate-700 flex-wrap">
             <TabsTrigger 
               value="overview" 
               className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white text-slate-300"
             >
               <BarChart3 className="w-4 h-4 mr-2" />
               Overview
+            </TabsTrigger>
+            <TabsTrigger 
+              value="analytics"
+              className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white text-slate-300"
+            >
+              <PieChart className="w-4 h-4 mr-2" />
+              Analytics
             </TabsTrigger>
             <TabsTrigger 
               value="verifications"
@@ -387,6 +395,11 @@ export default function AdminDashboard() {
               Security
             </TabsTrigger>
           </TabsList>
+
+          {/* Analytics Tab */}
+          <TabsContent value="analytics">
+            <AdminAnalytics />
+          </TabsContent>
 
           {/* Overview Tab */}
           <TabsContent value="overview">
