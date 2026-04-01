@@ -17,53 +17,94 @@ export default function Footer() {
   };
 
   return (
-    <footer className="bg-slate-900 text-white mt-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <footer 
+      className="relative overflow-hidden"
+      style={{
+        background: 'linear-gradient(180deg, #0a1628 0%, #0f2847 100%)',
+      }}
+      data-testid="footer"
+    >
+      {/* Background Pattern */}
+      <div className="absolute inset-0 opacity-5"
+           style={{
+             backgroundImage: `
+               linear-gradient(rgba(218, 165, 32, 0.3) 1px, transparent 1px),
+               linear-gradient(90deg, rgba(218, 165, 32, 0.3) 1px, transparent 1px)
+             `,
+             backgroundSize: '40px 40px',
+           }}>
+      </div>
+
+      {/* Top Border Accent */}
+      <div 
+        className="h-1 w-full"
+        style={{
+          background: 'linear-gradient(90deg, transparent, #DAA520, #FFD700, #DAA520, transparent)',
+        }}
+      ></div>
+
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
+          {/* Logo Section */}
           <div>
             <div className="mb-4">
               <Logo size="large" />
             </div>
-            <p className="text-sm text-slate-400 mb-4">Connecting Nigeria with trusted local vendors and artisans.</p>
+            <p className="text-sm text-white/50 mb-4">Connecting Nigeria with trusted local vendors and artisans.</p>
             <div className="flex space-x-4">
-              <a href="#" className="text-slate-400 hover:text-white transition-colors">
-                <Facebook className="w-5 h-5" />
-              </a>
-              <a href="#" className="text-slate-400 hover:text-white transition-colors">
-                <Twitter className="w-5 h-5" />
-              </a>
-              <a href="#" className="text-slate-400 hover:text-white transition-colors">
-                <Instagram className="w-5 h-5" />
-              </a>
-              <a href="#" className="text-slate-400 hover:text-white transition-colors">
-                <Mail className="w-5 h-5" />
-              </a>
+              {[Facebook, Twitter, Instagram, Mail].map((Icon, i) => (
+                <a 
+                  key={i}
+                  href="#" 
+                  className="w-10 h-10 rounded-lg flex items-center justify-center transition-all hover:scale-110"
+                  style={{
+                    background: 'linear-gradient(135deg, rgba(218, 165, 32, 0.2), rgba(218, 165, 32, 0.1))',
+                    border: '1px solid rgba(218, 165, 32, 0.3)',
+                  }}
+                >
+                  <Icon className="w-5 h-5" style={{ color: '#DAA520' }} />
+                </a>
+              ))}
             </div>
           </div>
           
+          {/* For Users */}
           <div>
-            <h4 className="font-semibold mb-4">For Users</h4>
-            <ul className="space-y-2 text-sm text-slate-400">
-              <li><a href="#" className="hover:text-white transition-colors">How It Works</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Popular Services</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Trust & Safety</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Help Center</a></li>
+            <h4 
+              className="font-semibold mb-4"
+              style={{ color: '#DAA520' }}
+            >For Users</h4>
+            <ul className="space-y-2 text-sm text-white/50">
+              {['How It Works', 'Popular Services', 'Trust & Safety', 'Help Center'].map((item, i) => (
+                <li key={i}>
+                  <a href="#" className="hover:text-white transition-colors">{item}</a>
+                </li>
+              ))}
             </ul>
           </div>
           
+          {/* For Vendors */}
           <div>
-            <h4 className="font-semibold mb-4">For Vendors</h4>
-            <ul className="space-y-2 text-sm text-slate-400">
-              <li><a href="#" className="hover:text-white transition-colors">List Your Business</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Pricing</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Success Stories</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Resources</a></li>
+            <h4 
+              className="font-semibold mb-4"
+              style={{ color: '#DAA520' }}
+            >For Vendors</h4>
+            <ul className="space-y-2 text-sm text-white/50">
+              {['List Your Business', 'Pricing', 'Success Stories', 'Resources'].map((item, i) => (
+                <li key={i}>
+                  <a href="#" className="hover:text-white transition-colors">{item}</a>
+                </li>
+              ))}
             </ul>
           </div>
           
+          {/* Newsletter */}
           <div>
-            <h4 className="font-semibold mb-4">Newsletter</h4>
-            <p className="text-sm text-slate-400 mb-4">Stay updated with the latest vendor listings and special offers.</p>
+            <h4 
+              className="font-semibold mb-4"
+              style={{ color: '#DAA520' }}
+            >Newsletter</h4>
+            <p className="text-sm text-white/50 mb-4">Stay updated with the latest vendor listings and special offers.</p>
             <form onSubmit={handleNewsletterSubmit} className="space-y-2">
               <Input
                 type="email"
@@ -71,9 +112,20 @@ export default function Footer() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
+                className="border-2 text-white placeholder:text-white/30"
+                style={{
+                  background: 'rgba(26, 54, 93, 0.5)',
+                  borderColor: 'rgba(218, 165, 32, 0.3)',
+                }}
               />
-              <Button type="submit" className="w-full bg-primary hover:bg-primary/90">
+              <Button 
+                type="submit" 
+                className="w-full font-semibold"
+                style={{
+                  background: 'linear-gradient(135deg, #DAA520, #B8860B)',
+                  color: '#0a1628',
+                }}
+              >
                 <Send className="w-4 h-4 mr-2" />
                 Subscribe
               </Button>
@@ -81,12 +133,16 @@ export default function Footer() {
           </div>
         </div>
         
-        <div className="border-t border-slate-800 pt-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-400">
+        {/* Bottom Section */}
+        <div 
+          className="pt-8"
+          style={{ borderTop: '1px solid rgba(218, 165, 32, 0.2)' }}
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-white/40">
             <div className="flex flex-wrap gap-4">
-              <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
-              <a href="#" className="hover:text-white transition-colors">Cookie Policy</a>
+              {['Privacy Policy', 'Terms of Service', 'Cookie Policy'].map((item, i) => (
+                <a key={i} href="#" className="hover:text-white transition-colors">{item}</a>
+              ))}
             </div>
             <div className="text-center md:text-right">
               <p>&copy; 2026 Total Needs. All rights reserved.</p>

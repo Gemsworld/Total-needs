@@ -6,19 +6,22 @@ const slides = [
     id: 1,
     title: 'Find Trusted Local Professionals',
     subtitle: 'Connect with verified artisans and service providers in your area',
-    image: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=1200', // African professionals
+    image: 'https://static.prod-images.emergentagent.com/jobs/c50e3df4-a6ad-4e82-95d9-0b39b82b1a78/images/033cd5c1f9f135545fae5ed4a29b85b2ea3e45671ffafddebe1b23266bd70891.png',
+    is3D: true,
   },
   {
     id: 2,
     title: 'Browse Verified Artisans',
     subtitle: 'All service providers are vetted for quality and reliability',
-    image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=1200', // Team collaboration
+    image: 'https://static.prod-images.emergentagent.com/jobs/c50e3df4-a6ad-4e82-95d9-0b39b82b1a78/images/c664cb7635ac98f55f9287144c7f168a945482eff1efd0a42d08d2bac7779ab8.png',
+    is3D: true,
   },
   {
     id: 3,
     title: 'Hire Skilled Workers Securely',
     subtitle: 'Book services with confidence using our secure platform',
-    image: 'https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=1200', // Professional service
+    image: 'https://static.prod-images.emergentagent.com/jobs/c50e3df4-a6ad-4e82-95d9-0b39b82b1a78/images/6add0fa5c5dfed1dd49c0574a9b590e91186c2fd76ccaa99e281f15c59b6e5dc.png',
+    is3D: true,
   }
 ];
 
@@ -137,43 +140,70 @@ export default function HeroSlider() {
                   <div className={`hidden lg:flex justify-center items-center transition-all duration-1000 delay-500 ${
                     index === currentSlide ? 'translate-x-0 opacity-100' : 'translate-x-20 opacity-0'
                   }`}>
-                    {/* 3D Floating Card with Image */}
+                    {/* 3D Floating Card with Character */}
                     <div className="relative">
-                      <div className="absolute -inset-4 rounded-3xl opacity-50 blur-xl"
-                           style={{ background: 'linear-gradient(135deg, #DAA520, #1a365d)' }}></div>
-                      <div className="relative w-72 h-72 rounded-3xl overflow-hidden shadow-2xl"
-                           style={{
-                             background: 'linear-gradient(145deg, #DAA520, #B8860B)',
-                             padding: '3px',
-                           }}>
-                        <div className="w-full h-full rounded-[calc(1.5rem-3px)] overflow-hidden"
-                             style={{ background: 'linear-gradient(135deg, #1a365d, #0f2847)' }}>
+                      {/* Animated Glow Ring */}
+                      <div className="absolute -inset-8 rounded-full opacity-30 animate-pulse"
+                           style={{ 
+                             background: 'radial-gradient(circle, rgba(218, 165, 32, 0.4) 0%, transparent 70%)',
+                           }}></div>
+                      
+                      {/* Main 3D Character Container */}
+                      <div className="relative w-80 h-80">
+                        {/* Gold ring border effect */}
+                        <div className="absolute inset-0 rounded-full"
+                             style={{
+                               background: 'conic-gradient(from 0deg, #DAA520, #FFD700, #B8860B, #DAA520)',
+                               padding: '4px',
+                               animation: 'spin 8s linear infinite',
+                             }}>
+                          <div className="w-full h-full rounded-full"
+                               style={{ background: 'linear-gradient(135deg, #0a1628 0%, #1a365d 100%)' }}></div>
+                        </div>
+                        
+                        {/* 3D Character Image */}
+                        <div className="absolute inset-4 flex items-center justify-center">
                           <img 
                             src={slide.image} 
                             alt={slide.title}
-                            className="w-full h-full object-cover opacity-60 mix-blend-luminosity"
+                            className="w-full h-full object-contain drop-shadow-2xl"
+                            style={{
+                              filter: 'drop-shadow(0 20px 40px rgba(218, 165, 32, 0.3))',
+                            }}
                           />
-                          {/* Overlay Icon */}
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <div className="w-20 h-20 rounded-2xl flex items-center justify-center"
-                                 style={{ 
-                                   background: 'linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,255,255,0.9))',
-                                   boxShadow: '0 10px 40px rgba(0,0,0,0.2)'
-                                 }}>
-                              <span className="text-4xl">{index === 0 ? '🔍' : index === 1 ? '✓' : '🤝'}</span>
-                            </div>
-                          </div>
                         </div>
                       </div>
-                      {/* Floating Elements */}
-                      <div className="absolute -top-6 -right-6 w-16 h-16 rounded-xl animate-bounce"
+
+                      {/* Floating Gold Accent Elements */}
+                      <div className="absolute -top-4 -right-4 w-14 h-14 rounded-xl"
                            style={{ 
                              background: 'linear-gradient(145deg, #DAA520, #B8860B)',
-                             animationDuration: '3s'
+                             boxShadow: '0 8px 32px rgba(218, 165, 32, 0.4)',
+                             animation: 'float 3s ease-in-out infinite',
                            }}>
-                        <div className="w-full h-full rounded-xl flex items-center justify-center"
-                             style={{ background: 'linear-gradient(135deg, #1a365d, #0f2847)', margin: '2px' }}>
-                          <span className="text-2xl">⭐</span>
+                        <div className="w-full h-full rounded-xl flex items-center justify-center m-[2px]"
+                             style={{ 
+                               background: 'linear-gradient(135deg, #1a365d, #0f2847)',
+                               width: 'calc(100% - 4px)',
+                               height: 'calc(100% - 4px)',
+                             }}>
+                          <span className="text-xl" style={{ color: '#DAA520' }}>✓</span>
+                        </div>
+                      </div>
+                      
+                      <div className="absolute -bottom-2 -left-6 w-12 h-12 rounded-lg"
+                           style={{ 
+                             background: 'linear-gradient(145deg, #FFD700, #DAA520)',
+                             boxShadow: '0 8px 32px rgba(218, 165, 32, 0.3)',
+                             animation: 'float 4s ease-in-out infinite reverse',
+                           }}>
+                        <div className="w-full h-full rounded-lg flex items-center justify-center m-[2px]"
+                             style={{ 
+                               background: 'linear-gradient(135deg, #0f2847, #1a365d)',
+                               width: 'calc(100% - 4px)',
+                               height: 'calc(100% - 4px)',
+                             }}>
+                          <span className="text-lg" style={{ color: '#FFD700' }}>★</span>
                         </div>
                       </div>
                     </div>

@@ -78,32 +78,56 @@ export default function LandingPage() {
       <Navbar />
       
       {/* Hero Section */}
-      <div className="relative bg-gradient-to-br from-primary via-blue-700 to-blue-900 text-white overflow-hidden">
-        {/* Background Effects */}
+      <div 
+        className="relative text-white overflow-hidden"
+        style={{
+          background: 'linear-gradient(135deg, #0a1628 0%, #1a365d 50%, #0f2847 100%)',
+        }}
+      >
+        {/* Futuristic Grid Pattern */}
+        <div className="absolute inset-0 opacity-10"
+             style={{
+               backgroundImage: `
+                 linear-gradient(rgba(218, 165, 32, 0.2) 1px, transparent 1px),
+                 linear-gradient(90deg, rgba(218, 165, 32, 0.2) 1px, transparent 1px)
+               `,
+               backgroundSize: '60px 60px',
+             }}>
+        </div>
+        
+        {/* Glowing Orbs */}
         <div className="absolute inset-0">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.1),transparent_50%)]"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(255,255,255,0.08),transparent_50%)]"></div>
-          <div className="absolute top-0 left-0 w-full h-full opacity-10">
-            <div className="absolute top-20 left-10 w-72 h-72 bg-white rounded-full blur-3xl"></div>
-            <div className="absolute bottom-20 right-10 w-96 h-96 bg-destructive rounded-full blur-3xl"></div>
-          </div>
+          <div className="absolute top-20 left-20 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-20 right-20 w-96 h-96 rounded-full blur-3xl"
+               style={{ backgroundColor: 'rgba(218, 165, 32, 0.08)' }}></div>
         </div>
         
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 lg:py-32">
           <div className="text-center max-w-4xl mx-auto">
-            {/* Badge */}
-            <div className="inline-block mb-6 px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full border border-white/20">
-              <span className="text-sm font-medium">🇳🇬 Nigeria's #1 Local Services Platform</span>
+            {/* Badge with Gold Accent */}
+            <div className="inline-flex items-center mb-6 px-5 py-2 rounded-full"
+                 style={{
+                   background: 'linear-gradient(135deg, rgba(218, 165, 32, 0.2), rgba(218, 165, 32, 0.1))',
+                   border: '1px solid rgba(218, 165, 32, 0.3)',
+                 }}>
+              <span className="text-sm font-medium" style={{ color: '#DAA520' }}>Nigeria's #1 Local Services Platform</span>
             </div>
             
-            {/* Main Title - Updated per instructions */}
+            {/* Main Title */}
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-heading font-bold tracking-tight mb-6 leading-tight" data-testid="hero-title">
               Find Trusted Local Services<br />
-              <span className="bg-gradient-to-r from-white to-blue-200 bg-clip-text text-transparent">Near You</span>
+              <span 
+                style={{ 
+                  background: 'linear-gradient(90deg, #DAA520, #FFD700, #DAA520)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text',
+                }}
+              >Near You</span>
             </h1>
             
-            {/* Subtitle - Updated per instructions */}
-            <p className="text-lg md:text-xl text-white/90 mb-10 leading-relaxed max-w-3xl mx-auto">
+            {/* Subtitle */}
+            <p className="text-lg md:text-xl text-white/70 mb-10 leading-relaxed max-w-3xl mx-auto">
               Connect with verified artisans and service providers in your area quickly and safely.
             </p>
 
@@ -112,7 +136,11 @@ export default function LandingPage() {
               <Button
                 onClick={() => document.getElementById('search-section').scrollIntoView({ behavior: 'smooth' })}
                 size="lg"
-                className="h-14 px-8 bg-white text-primary hover:bg-white/90 font-semibold rounded-xl shadow-lg"
+                className="h-14 px-8 font-semibold rounded-xl shadow-lg"
+                style={{
+                  background: 'linear-gradient(135deg, #DAA520, #B8860B)',
+                  color: '#0a1628',
+                }}
                 data-testid="find-service-btn"
               >
                 <Search className="w-5 h-5 mr-2" />
@@ -122,7 +150,12 @@ export default function LandingPage() {
                 onClick={handleBecomeVendor}
                 size="lg"
                 variant="outline"
-                className="h-14 px-8 border-2 border-white text-white hover:bg-white/10 font-semibold rounded-xl"
+                className="h-14 px-8 font-semibold rounded-xl border-2"
+                style={{
+                  borderColor: '#DAA520',
+                  color: '#DAA520',
+                  background: 'transparent',
+                }}
                 data-testid="become-vendor-btn"
               >
                 <Briefcase className="w-5 h-5 mr-2" />
@@ -130,91 +163,109 @@ export default function LandingPage() {
               </Button>
             </div>
 
-            {/* Search Box */}
-            <div id="search-section" className="bg-white rounded-3xl shadow-2xl p-6 md:p-8 backdrop-blur-lg">
-              {!showLocation ? (
-                <div className="space-y-4" data-testid="keyword-search-section">
-                  <div className="flex flex-col md:flex-row gap-4">
-                    <div className="flex-1 relative">
-                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <Input
-                        data-testid="search-keyword-input"
-                        placeholder="Search for plumbing, electrician, carpenter..."
-                        value={keyword}
-                        onChange={(e) => setKeyword(e.target.value)}
-                        onKeyPress={(e) => e.key === 'Enter' && handleKeywordSearch()}
-                        className="h-14 md:h-16 text-base md:text-lg pl-12 pr-6 border-2 border-gray-200 focus:border-primary rounded-2xl shadow-sm text-gray-900 placeholder:text-gray-400"
-                        style={{ color: '#1a1a1a', caretColor: '#2563eb' }}
-                      />
-                    </div>
-                    <Button
-                      data-testid="search-keyword-button"
-                      onClick={handleKeywordSearch}
-                      size="lg"
-                      className="h-14 md:h-16 px-8 md:px-10 bg-primary hover:bg-primary/90 text-white text-base md:text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all"
-                    >
-                      <Search className="w-5 h-5 mr-2" />
-                      Search
-                    </Button>
-                  </div>
-                  <p className="text-sm text-gray-500 text-center">
-                    Search by service type, artisan name, or category
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-4" data-testid="location-search-section">
-                  <div className="text-left mb-3">
-                    <p className="text-sm text-muted-foreground">Searching for: <span className="font-semibold text-foreground text-base">{keyword}</span></p>
-                  </div>
-                  <div className="flex flex-col md:flex-row gap-4">
-                    <div className="flex-1 relative">
-                      <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <Input
-                        data-testid="search-location-input"
-                        placeholder="Enter your location (e.g., Abuja, Lagos, Port Harcourt)"
-                        value={useGPS ? 'Using GPS location' : location}
-                        onChange={(e) => {
-                          setLocation(e.target.value);
-                          setUseGPS(false);
+            {/* Search Box with 3D Gold Border */}
+            <div 
+              id="search-section" 
+              className="rounded-3xl p-[3px]"
+              style={{
+                background: 'linear-gradient(145deg, #DAA520, #B8860B, #8B6914)',
+                boxShadow: '0 20px 60px rgba(218, 165, 32, 0.2)',
+              }}
+            >
+              <div className="bg-white rounded-[calc(1.5rem-3px)] p-6 md:p-8">
+                {!showLocation ? (
+                  <div className="space-y-4" data-testid="keyword-search-section">
+                    <div className="flex flex-col md:flex-row gap-4">
+                      <div className="flex-1 relative">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <Input
+                          data-testid="search-keyword-input"
+                          placeholder="Search for plumbing, electrician, carpenter..."
+                          value={keyword}
+                          onChange={(e) => setKeyword(e.target.value)}
+                          onKeyPress={(e) => e.key === 'Enter' && handleKeywordSearch()}
+                          className="h-14 md:h-16 text-base md:text-lg pl-12 pr-6 border-2 border-gray-200 focus:border-[#DAA520] rounded-2xl shadow-sm text-gray-900 placeholder:text-gray-400"
+                          style={{ color: '#1a1a1a', caretColor: '#DAA520' }}
+                        />
+                      </div>
+                      <Button
+                        data-testid="search-keyword-button"
+                        onClick={handleKeywordSearch}
+                        size="lg"
+                        className="h-14 md:h-16 px-8 md:px-10 text-base md:text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all"
+                        style={{
+                          background: 'linear-gradient(135deg, #DAA520, #B8860B)',
+                          color: '#0a1628',
                         }}
-                        onKeyPress={(e) => e.key === 'Enter' && handleLocationSearch()}
-                        disabled={useGPS}
-                        className="h-14 md:h-16 text-base md:text-lg pl-12 pr-6 border-2 border-gray-200 focus:border-primary rounded-2xl shadow-sm text-gray-900 placeholder:text-gray-400"
-                        style={{ color: useGPS ? '#16a34a' : '#1a1a1a', caretColor: '#2563eb' }}
-                      />
+                      >
+                        <Search className="w-5 h-5 mr-2" />
+                        Search
+                      </Button>
                     </div>
-                    <Button
-                      data-testid="use-gps-button"
-                      onClick={requestLocation}
-                      size="lg"
-                      variant="outline"
-                      className={`h-14 md:h-16 px-6 border-2 rounded-2xl ${useGPS ? 'border-success text-success bg-success/5' : 'border-primary text-primary hover:bg-primary/5'}`}
-                    >
-                      <Navigation className="w-5 h-5 mr-2" />
-                      {useGPS ? 'GPS Active' : 'Use GPS'}
-                    </Button>
-                    <Button
-                      data-testid="search-location-button"
-                      onClick={handleLocationSearch}
-                      size="lg"
-                      className="h-14 md:h-16 px-8 md:px-10 bg-destructive hover:bg-destructive/90 text-white text-base md:text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all"
-                    >
-                      Find Vendors
-                      <ArrowRight className="w-5 h-5 ml-2" />
-                    </Button>
+                    <p className="text-sm text-gray-500 text-center">
+                      Search by service type, artisan name, or category
+                    </p>
                   </div>
-                  <button
-                    onClick={() => setShowLocation(false)}
-                    className="text-sm text-muted-foreground hover:text-foreground underline transition-colors"
-                  >
-                    ← Change search keyword
-                  </button>
-                </div>
-              )}
+                ) : (
+                  <div className="space-y-4" data-testid="location-search-section">
+                    <div className="text-left mb-3">
+                      <p className="text-sm text-muted-foreground">Searching for: <span className="font-semibold text-foreground text-base">{keyword}</span></p>
+                    </div>
+                    <div className="flex flex-col md:flex-row gap-4">
+                      <div className="flex-1 relative">
+                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <Input
+                          data-testid="search-location-input"
+                          placeholder="Enter your location (e.g., Abuja, Lagos, Port Harcourt)"
+                          value={useGPS ? 'Using GPS location' : location}
+                          onChange={(e) => {
+                            setLocation(e.target.value);
+                            setUseGPS(false);
+                          }}
+                          onKeyPress={(e) => e.key === 'Enter' && handleLocationSearch()}
+                          disabled={useGPS}
+                          className="h-14 md:h-16 text-base md:text-lg pl-12 pr-6 border-2 border-gray-200 focus:border-[#DAA520] rounded-2xl shadow-sm placeholder:text-gray-400"
+                          style={{ color: useGPS ? '#16a34a' : '#1a1a1a', caretColor: '#DAA520' }}
+                        />
+                      </div>
+                      <Button
+                        data-testid="use-gps-button"
+                        onClick={requestLocation}
+                        size="lg"
+                        variant="outline"
+                        className={`h-14 md:h-16 px-6 border-2 rounded-2xl ${useGPS ? 'border-success text-success bg-success/5' : ''}`}
+                        style={!useGPS ? { borderColor: '#DAA520', color: '#B8860B' } : {}}
+                      >
+                        <Navigation className="w-5 h-5 mr-2" />
+                        {useGPS ? 'GPS Active' : 'Use GPS'}
+                      </Button>
+                      <Button
+                        data-testid="search-location-button"
+                        onClick={handleLocationSearch}
+                        size="lg"
+                        className="h-14 md:h-16 px-8 md:px-10 text-base md:text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all"
+                        style={{
+                          background: 'linear-gradient(135deg, #DAA520, #B8860B)',
+                          color: '#0a1628',
+                        }}
+                      >
+                        Find Vendors
+                        <ArrowRight className="w-5 h-5 ml-2" />
+                      </Button>
+                    </div>
+                    <button
+                      onClick={() => setShowLocation(false)}
+                      className="text-sm text-muted-foreground hover:text-foreground underline transition-colors"
+                    >
+                      ← Change search keyword
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
             
             {/* Popular Searches */}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm text-white/80">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm text-white/60">
               <span>Popular:</span>
               {['Barber', 'Plumber', 'Electrician', 'Carpenter', 'Web Developer'].map((term) => (
                 <button
@@ -223,7 +274,12 @@ export default function LandingPage() {
                     setKeyword(term);
                     setShowLocation(true);
                   }}
-                  className="px-4 py-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-full border border-white/20 transition-all"
+                  className="px-4 py-2 rounded-full transition-all hover:scale-105"
+                  style={{
+                    background: 'rgba(218, 165, 32, 0.1)',
+                    border: '1px solid rgba(218, 165, 32, 0.3)',
+                    color: '#DAA520',
+                  }}
                 >
                   {term}
                 </button>

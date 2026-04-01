@@ -45,6 +45,15 @@ module.exports = {
         card: {
           DEFAULT: "#FFFFFF",
           foreground: "#0F172A"
+        },
+        // Futuristic 3D Theme Colors
+        futuristic: {
+          dark: "#0a1628",
+          navy: "#1a365d",
+          deep: "#0f2847",
+          gold: "#DAA520",
+          goldLight: "#FFD700",
+          goldDark: "#B8860B"
         }
       },
       borderRadius: {
