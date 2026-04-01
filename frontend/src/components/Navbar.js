@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../App';
 import { Button } from './ui/button';
-import { User, LogOut, Shield } from 'lucide-react';
+import { User, LogOut, Shield, LayoutDashboard, Briefcase } from 'lucide-react';
 import { LogoWithText } from './Logo';
 import LanguageSelector from './LanguageSelector';
 
@@ -48,7 +48,7 @@ export default function Navbar() {
             <LogoWithText />
           </Link>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2 sm:space-x-3">
             <LanguageSelector variant="minimal" />
             
             {user ? (
@@ -61,10 +61,16 @@ export default function Navbar() {
                     </Button>
                   </Link>
                 )}
+                <Link to="/my-dashboard">
+                  <Button variant="ghost" size="sm" className="flex items-center space-x-2">
+                    <LayoutDashboard className="w-4 h-4" />
+                    <span className="hidden sm:inline">My Dashboard</span>
+                  </Button>
+                </Link>
                 <Link to="/dashboard">
                   <Button variant="ghost" size="sm" className="flex items-center space-x-2">
-                    <User className="w-4 h-4" />
-                    <span className="hidden sm:inline">Dashboard</span>
+                    <Briefcase className="w-4 h-4" />
+                    <span className="hidden sm:inline">Vendor</span>
                   </Button>
                 </Link>
                 <Button variant="ghost" size="sm" onClick={handleLogout} className="flex items-center space-x-2">

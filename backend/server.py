@@ -1911,6 +1911,306 @@ async def check_admin_status(current_user: User = Depends(get_current_user)):
     is_admin = current_user.role == "admin" or current_user.email in ADMIN_EMAILS
     return {"is_admin": is_admin, "email": current_user.email}
 
+# =====================
+# PUSH NOTIFICATIONS
+# =====================
+
+class PushSubscription(BaseModel):
+    endpoint: str
+    keys: Dict[str, str]
+
+@api_router.post("/push/subscribe")
+async def subscribe_push(subscription: PushSubscription, current_user: User = Depends(get_current_user)):
+    """Subscribe to push notifications"""
+    try:
+        await db.push_subscriptions.update_one(
+            {"user_id": current_user.user_id},
+            {
+                "$set": {
+                    "user_id": current_user.user_id,
+                    "email": current_user.email,
+                    "endpoint": subscription.endpoint,
+                    "keys": subscription.keys,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }
+            },
+            upsert=True
+        )
+        return {"success": True, "message": "Push subscription saved"}
+    except Exception as e:
+        logger.error(f"Push subscribe error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.delete("/push/unsubscribe")
+async def unsubscribe_push(current_user: User = Depends(get_current_user)):
+    """Unsubscribe from push notifications"""
+    try:
+        await db.push_subscriptions.delete_one({"user_id": current_user.user_id})
+        return {"success": True, "message": "Push subscription removed"}
+    except Exception as e:
+        logger.error(f"Push unsubscribe error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/push/status")
+async def get_push_status(current_user: User = Depends(get_current_user)):
+    """Check push notification subscription status"""
+    subscription = await db.push_subscriptions.find_one({"user_id": current_user.user_id})
+    return {"subscribed": subscription is not None}
+
+# =====================
+# USER DASHBOARD
+# =====================
+
+class ServiceRequest(BaseModel):
+    vendor_id: str
+    vendor_name: str
+    service_type: str
+    message: str
+    preferred_date: Optional[str] = None
+    preferred_time: Optional[str] = None
+
+@api_router.post("/user/service-requests")
+async def create_service_request(request: ServiceRequest, current_user: User = Depends(get_current_user)):
+    """Create a new service request/inquiry"""
+    try:
+        request_doc = {
+            "id": str(uuid.uuid4()),
+            "user_id": current_user.user_id,
+            "user_name": current_user.name,
+            "user_email": current_user.email,
+            "vendor_id": request.vendor_id,
+            "vendor_name": request.vendor_name,
+            "service_type": request.service_type,
+            "message": request.message,
+            "preferred_date": request.preferred_date,
+            "preferred_time": request.preferred_time,
+            "status": "pending",  # pending, accepted, completed, cancelled
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.service_requests.insert_one(request_doc)
+        return {"success": True, "request_id": request_doc["id"], "message": "Service request sent"}
+    except Exception as e:
+        logger.error(f"Create service request error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/user/service-requests")
+async def get_user_service_requests(current_user: User = Depends(get_current_user)):
+    """Get all service requests made by the user"""
+    try:
+        requests = await db.service_requests.find(
+            {"user_id": current_user.user_id},
+            {"_id": 0}
+        ).sort("created_at", -1).to_list(100)
+        return {"requests": requests}
+    except Exception as e:
+        logger.error(f"Get service requests error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/user/favorites/{vendor_id}")
+async def add_favorite_vendor(vendor_id: str, current_user: User = Depends(get_current_user)):
+    """Add a vendor to user's favorites"""
+    try:
+        # Get vendor details
+        vendor = await db.vendors.find_one({"vendor_id": vendor_id}, {"_id": 0})
+        if not vendor:
+            raise HTTPException(status_code=404, detail="Vendor not found")
+        
+        favorite_doc = {
+            "user_id": current_user.user_id,
+            "vendor_id": vendor_id,
+            "vendor_name": vendor.get("business_name", vendor.get("name", "")),
+            "vendor_category": vendor.get("category", ""),
+            "vendor_image": vendor.get("profile_image", ""),
+            "added_at": datetime.now(timezone.utc).isoformat()
+        }
+        
+        # Upsert to avoid duplicates
+        await db.user_favorites.update_one(
+            {"user_id": current_user.user_id, "vendor_id": vendor_id},
+            {"$set": favorite_doc},
+            upsert=True
+        )
+        return {"success": True, "message": "Vendor added to favorites"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Add favorite error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.delete("/user/favorites/{vendor_id}")
+async def remove_favorite_vendor(vendor_id: str, current_user: User = Depends(get_current_user)):
+    """Remove a vendor from user's favorites"""
+    try:
+        result = await db.user_favorites.delete_one({
+            "user_id": current_user.user_id,
+            "vendor_id": vendor_id
+        })
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Favorite not found")
+        return {"success": True, "message": "Vendor removed from favorites"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Remove favorite error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/user/favorites")
+async def get_user_favorites(current_user: User = Depends(get_current_user)):
+    """Get all user's favorite vendors"""
+    try:
+        favorites = await db.user_favorites.find(
+            {"user_id": current_user.user_id},
+            {"_id": 0}
+        ).sort("added_at", -1).to_list(100)
+        return {"favorites": favorites}
+    except Exception as e:
+        logger.error(f"Get favorites error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/user/favorites/{vendor_id}/check")
+async def check_favorite_status(vendor_id: str, current_user: User = Depends(get_current_user)):
+    """Check if a vendor is in user's favorites"""
+    try:
+        favorite = await db.user_favorites.find_one({
+            "user_id": current_user.user_id,
+            "vendor_id": vendor_id
+        })
+        return {"is_favorite": favorite is not None}
+    except Exception as e:
+        logger.error(f"Check favorite error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+class Booking(BaseModel):
+    vendor_id: str
+    vendor_name: str
+    service_type: str
+    date: str
+    time: str
+    notes: Optional[str] = None
+
+@api_router.post("/user/bookings")
+async def create_booking(booking: Booking, current_user: User = Depends(get_current_user)):
+    """Create a new booking"""
+    try:
+        booking_doc = {
+            "id": str(uuid.uuid4()),
+            "user_id": current_user.user_id,
+            "user_name": current_user.name,
+            "user_email": current_user.email,
+            "vendor_id": booking.vendor_id,
+            "vendor_name": booking.vendor_name,
+            "service_type": booking.service_type,
+            "date": booking.date,
+            "time": booking.time,
+            "notes": booking.notes,
+            "status": "pending",  # pending, confirmed, completed, cancelled
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.bookings.insert_one(booking_doc)
+        return {"success": True, "booking_id": booking_doc["id"], "message": "Booking created"}
+    except Exception as e:
+        logger.error(f"Create booking error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/user/bookings")
+async def get_user_bookings(current_user: User = Depends(get_current_user)):
+    """Get all user's bookings"""
+    try:
+        bookings = await db.bookings.find(
+            {"user_id": current_user.user_id},
+            {"_id": 0}
+        ).sort("created_at", -1).to_list(100)
+        return {"bookings": bookings}
+    except Exception as e:
+        logger.error(f"Get bookings error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.patch("/user/bookings/{booking_id}/cancel")
+async def cancel_booking(booking_id: str, current_user: User = Depends(get_current_user)):
+    """Cancel a booking"""
+    try:
+        result = await db.bookings.update_one(
+            {"id": booking_id, "user_id": current_user.user_id},
+            {
+                "$set": {
+                    "status": "cancelled",
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }
+            }
+        )
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Booking not found")
+        return {"success": True, "message": "Booking cancelled"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Cancel booking error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/user/chat-history")
+async def get_user_chat_history(current_user: User = Depends(get_current_user)):
+    """Get user's chat history with vendors"""
+    try:
+        # Get all conversations where user is a participant
+        conversations = await db.conversations.find(
+            {"participants": current_user.user_id},
+            {"_id": 0}
+        ).sort("updated_at", -1).to_list(50)
+        
+        # Enrich with vendor details
+        enriched_conversations = []
+        for conv in conversations:
+            other_participant = [p for p in conv.get("participants", []) if p != current_user.user_id]
+            if other_participant:
+                vendor = await db.vendors.find_one(
+                    {"user_id": other_participant[0]},
+                    {"_id": 0, "business_name": 1, "name": 1, "profile_image": 1, "category": 1}
+                )
+                conv["vendor_info"] = vendor
+            enriched_conversations.append(conv)
+        
+        return {"conversations": enriched_conversations}
+    except Exception as e:
+        logger.error(f"Get chat history error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/user/dashboard-summary")
+async def get_user_dashboard_summary(current_user: User = Depends(get_current_user)):
+    """Get summary data for user dashboard"""
+    try:
+        # Get counts
+        service_requests_count = await db.service_requests.count_documents({"user_id": current_user.user_id})
+        favorites_count = await db.user_favorites.count_documents({"user_id": current_user.user_id})
+        bookings_count = await db.bookings.count_documents({"user_id": current_user.user_id})
+        conversations_count = await db.conversations.count_documents({"participants": current_user.user_id})
+        
+        # Get recent activity
+        recent_requests = await db.service_requests.find(
+            {"user_id": current_user.user_id},
+            {"_id": 0}
+        ).sort("created_at", -1).limit(3).to_list(3)
+        
+        recent_bookings = await db.bookings.find(
+            {"user_id": current_user.user_id},
+            {"_id": 0}
+        ).sort("created_at", -1).limit(3).to_list(3)
+        
+        return {
+            "summary": {
+                "service_requests": service_requests_count,
+                "favorites": favorites_count,
+                "bookings": bookings_count,
+                "conversations": conversations_count
+            },
+            "recent_requests": recent_requests,
+            "recent_bookings": recent_bookings
+        }
+    except Exception as e:
+        logger.error(f"Get dashboard summary error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # Include router
 app.include_router(api_router)
 

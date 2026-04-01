@@ -4,7 +4,7 @@ import axios from 'axios';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { Star, MapPin, Phone, Mail, Clock, MessageCircle, ArrowLeft, Calendar, Shield } from 'lucide-react';
+import { Star, MapPin, Phone, Mail, Clock, MessageCircle, ArrowLeft, Calendar, Shield, Heart } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Textarea } from '../components/ui/textarea';
@@ -37,6 +37,7 @@ export default function VendorDetail() {
   const [submitting, setSubmitting] = useState(false);
   const [showBooking, setShowBooking] = useState(false);
   const [showLocationTracker, setShowLocationTracker] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -49,6 +50,16 @@ export default function VendorDetail() {
         ]);
         setVendor(vendorRes.data);
         setReviews(reviewsRes.data);
+        
+        // Check if vendor is in favorites
+        if (user) {
+          try {
+            const favRes = await axios.get(`${API}/user/favorites/${vendorId}/check`, { withCredentials: true });
+            setIsFavorite(favRes.data.is_favorite);
+          } catch {
+            // Ignore error
+          }
+        }
       } catch (error) {
         console.error('Error fetching vendor:', error);
         toast.error('Failed to load vendor details');
@@ -58,7 +69,28 @@ export default function VendorDetail() {
     };
 
     fetchVendor();
-  }, [vendorId]);
+  }, [vendorId, user]);
+
+  const toggleFavorite = async () => {
+    if (!user) {
+      toast.error('Please login to save vendors');
+      return;
+    }
+
+    try {
+      if (isFavorite) {
+        await axios.delete(`${API}/user/favorites/${vendorId}`, { withCredentials: true });
+        setIsFavorite(false);
+        toast.success('Removed from favorites');
+      } else {
+        await axios.post(`${API}/user/favorites/${vendorId}`, {}, { withCredentials: true });
+        setIsFavorite(true);
+        toast.success('Added to favorites');
+      }
+    } catch (error) {
+      toast.error('Failed to update favorites');
+    }
+  };
 
   const handleWhatsApp = () => {
     const formattedPhone = vendor.phone.replace(/[^0-9]/g, '');
@@ -319,6 +351,15 @@ export default function VendorDetail() {
                 >
                   <MessageCircle className="w-4 h-4 mr-2" />
                   Chat
+                </Button>
+                <Button
+                  onClick={toggleFavorite}
+                  variant={isFavorite ? "default" : "outline"}
+                  className={isFavorite ? "bg-red-500 hover:bg-red-600 text-white" : ""}
+                  data-testid="favorite-button"
+                >
+                  <Heart className={`w-4 h-4 mr-2 ${isFavorite ? 'fill-current' : ''}`} />
+                  {isFavorite ? 'Saved' : 'Save'}
                 </Button>
                 {vendor.subscription_plan === 'pro' && (
                   <Button

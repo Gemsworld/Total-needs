@@ -8,6 +8,7 @@ import LandingPage from './pages/LandingPage';
 import SearchResults from './pages/SearchResults';
 import VendorDetail from './pages/VendorDetail';
 import VendorDashboard from './pages/VendorDashboard';
+import UserDashboard from './pages/UserDashboard';
 import ChatPage from './pages/ChatPage';
 import AuthCallback from './pages/AuthCallback';
 import LoginPage from './pages/LoginPage';
@@ -103,6 +104,14 @@ function AppRouter() {
         element={
           <ProtectedRoute>
             <VendorDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/my-dashboard"
+        element={
+          <ProtectedRoute>
+            <UserDashboard />
           </ProtectedRoute>
         }
       />
