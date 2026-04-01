@@ -83,6 +83,15 @@ const categoryGroups = [
       { name: 'Photography & Videography', icon: Camera, color: 'from-slate-600 to-gray-700' },
     ]
   },
+  {
+    title: 'OTHER SERVICES',
+    icon: Sparkles,
+    color: 'from-gray-500 to-gray-600',
+    itemCount: 1,
+    items: [
+      { name: 'Other', icon: Sparkles, color: 'from-gray-500 to-gray-600', isOther: true },
+    ]
+  },
 ];
 
 export default function CollapsibleCategories({ onCategoryClick }) {

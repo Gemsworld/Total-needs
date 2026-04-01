@@ -7,11 +7,12 @@ import { Input } from '../components/ui/input';
 import { Badge } from '../components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import Navbar from '../components/Navbar';
+import AdminSecuritySettings from '../components/AdminSecuritySettings';
 import { toast } from 'sonner';
 import {
   Shield, Users, Store, CheckCircle, XCircle, Clock, Star,
   TrendingUp, AlertCircle, Search, ChevronLeft, ChevronRight,
-  Trash2, UserCog, Activity, BarChart3, Eye
+  Trash2, UserCog, Activity, BarChart3, Eye, Settings
 } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -377,6 +378,13 @@ export default function AdminDashboard() {
             >
               <Activity className="w-4 h-4 mr-2" />
               Activity Logs
+            </TabsTrigger>
+            <TabsTrigger 
+              value="security"
+              className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white text-slate-300"
+            >
+              <Settings className="w-4 h-4 mr-2" />
+              Security
             </TabsTrigger>
           </TabsList>
 
@@ -898,6 +906,11 @@ export default function AdminDashboard() {
                 </div>
               )}
             </div>
+          </TabsContent>
+
+          {/* Security Tab */}
+          <TabsContent value="security">
+            <AdminSecuritySettings />
           </TabsContent>
         </Tabs>
       </div>

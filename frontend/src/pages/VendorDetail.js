@@ -4,7 +4,7 @@ import axios from 'axios';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { Star, MapPin, Phone, Mail, Clock, MessageCircle, ArrowLeft, Calendar } from 'lucide-react';
+import { Star, MapPin, Phone, Mail, Clock, MessageCircle, ArrowLeft, Calendar, Shield } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Textarea } from '../components/ui/textarea';
@@ -14,6 +14,7 @@ import Footer from '../components/Footer';
 import BookingCalendar from '../components/BookingCalendar';
 import SocialShare, { ShareButton } from '../components/SocialShare';
 import VerifiedBadge from '../components/VerifiedBadge';
+import LocationTracker from '../components/LocationTracker';
 import { toast } from 'sonner';
 
 delete L.Icon.Default.prototype._getIconUrl;
@@ -35,6 +36,7 @@ export default function VendorDetail() {
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showBooking, setShowBooking] = useState(false);
+  const [showLocationTracker, setShowLocationTracker] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -328,9 +330,27 @@ export default function VendorDetail() {
                     {showBooking ? 'Hide Calendar' : 'Book Appointment'}
                   </Button>
                 )}
+                <Button
+                  onClick={() => setShowLocationTracker(true)}
+                  variant="outline"
+                  className="border-orange-500 text-orange-600 hover:bg-orange-50"
+                  data-testid="track-me-button"
+                >
+                  <Shield className="w-4 h-4 mr-2" />
+                  Track Me
+                </Button>
                 <ShareButton vendor={vendor} variant="outline" />
               </div>
             </div>
+
+            {/* Location Tracker Modal */}
+            {showLocationTracker && (
+              <LocationTracker
+                vendorName={vendor.business_name}
+                vendorAddress={vendor.address}
+                onClose={() => setShowLocationTracker(false)}
+              />
+            )}
 
             {/* Booking Calendar */}
             {showBooking && vendor.subscription_plan === 'pro' && (

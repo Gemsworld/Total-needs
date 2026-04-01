@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, MapPin, Navigation } from 'lucide-react';
+import { Search, MapPin, Navigation, ArrowRight, Briefcase } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import HeroSlider from '../components/HeroSlider';
 import CollapsibleCategories from '../components/CollapsibleCategories';
 import FeaturedVendors from '../components/FeaturedVendors';
 import StatsSection from '../components/StatsSection';
 import HowItWorks from '../components/HowItWorks';
 import Testimonials from '../components/Testimonials';
 import VendorCTA from '../components/VendorCTA';
+import GetStartedSection from '../components/GetStartedSection';
 import { toast } from 'sonner';
 
 export default function LandingPage() {
@@ -63,13 +65,21 @@ export default function LandingPage() {
   const handleCategoryClick = (categoryName) => {
     setKeyword(categoryName);
     setShowLocation(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBecomeVendor = () => {
+    const redirectUrl = window.location.origin + '/dashboard';
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
   };
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       
+      {/* Hero Section */}
       <div className="relative bg-gradient-to-br from-primary via-blue-700 to-blue-900 text-white overflow-hidden">
+        {/* Background Effects */}
         <div className="absolute inset-0">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.1),transparent_50%)]"></div>
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(255,255,255,0.08),transparent_50%)]"></div>
@@ -79,45 +89,77 @@ export default function LandingPage() {
           </div>
         </div>
         
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32 lg:py-40">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 lg:py-32">
           <div className="text-center max-w-4xl mx-auto">
+            {/* Badge */}
             <div className="inline-block mb-6 px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full border border-white/20">
               <span className="text-sm font-medium">🇳🇬 Nigeria's #1 Local Services Platform</span>
             </div>
             
-            <h1 className="text-4xl md:text-6xl lg:text-7xl font-heading font-bold tracking-tight mb-6 leading-tight" data-testid="hero-title">
-              Find Trusted Local Vendors<br />
-              <span className="bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">Across Nigeria</span>
+            {/* Main Title - Updated per instructions */}
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-heading font-bold tracking-tight mb-6 leading-tight" data-testid="hero-title">
+              Find Trusted Local Services<br />
+              <span className="bg-gradient-to-r from-white to-blue-200 bg-clip-text text-transparent">Near You</span>
             </h1>
             
-            <p className="text-lg md:text-xl lg:text-2xl text-white/90 mb-12 leading-relaxed">
-              Connect with skilled artisans, service providers, and businesses in your area
+            {/* Subtitle - Updated per instructions */}
+            <p className="text-lg md:text-xl text-white/90 mb-10 leading-relaxed max-w-3xl mx-auto">
+              Connect with verified artisans and service providers in your area quickly and safely.
             </p>
 
-            <div className="bg-white rounded-3xl shadow-2xl p-6 md:p-8 backdrop-blur-lg">
+            {/* Hero Action Buttons */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
+              <Button
+                onClick={() => document.getElementById('search-section').scrollIntoView({ behavior: 'smooth' })}
+                size="lg"
+                className="h-14 px-8 bg-white text-primary hover:bg-white/90 font-semibold rounded-xl shadow-lg"
+                data-testid="find-service-btn"
+              >
+                <Search className="w-5 h-5 mr-2" />
+                Find a Service
+              </Button>
+              <Button
+                onClick={handleBecomeVendor}
+                size="lg"
+                variant="outline"
+                className="h-14 px-8 border-2 border-white text-white hover:bg-white/10 font-semibold rounded-xl"
+                data-testid="become-vendor-btn"
+              >
+                <Briefcase className="w-5 h-5 mr-2" />
+                Become a Vendor
+              </Button>
+            </div>
+
+            {/* Search Box */}
+            <div id="search-section" className="bg-white rounded-3xl shadow-2xl p-6 md:p-8 backdrop-blur-lg">
               {!showLocation ? (
                 <div className="space-y-4" data-testid="keyword-search-section">
                   <div className="flex flex-col md:flex-row gap-4">
-                    <div className="flex-1">
+                    <div className="flex-1 relative">
+                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                       <Input
                         data-testid="search-keyword-input"
-                        placeholder="What service do you need? (e.g., barber, plumber, web developer)"
+                        placeholder="Search for plumbing, electrician, carpenter..."
                         value={keyword}
                         onChange={(e) => setKeyword(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && handleKeywordSearch()}
-                        className="h-16 text-lg px-6 border-2 border-gray-200 focus:border-primary rounded-2xl shadow-sm"
+                        className="h-14 md:h-16 text-base md:text-lg pl-12 pr-6 border-2 border-gray-200 focus:border-primary rounded-2xl shadow-sm text-gray-900 placeholder:text-gray-400"
+                        style={{ color: '#1a1a1a', caretColor: '#2563eb' }}
                       />
                     </div>
                     <Button
                       data-testid="search-keyword-button"
                       onClick={handleKeywordSearch}
                       size="lg"
-                      className="h-16 px-10 bg-primary hover:bg-primary/90 text-white text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all"
+                      className="h-14 md:h-16 px-8 md:px-10 bg-primary hover:bg-primary/90 text-white text-base md:text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all"
                     >
                       <Search className="w-5 h-5 mr-2" />
                       Search
                     </Button>
                   </div>
+                  <p className="text-sm text-gray-500 text-center">
+                    Search by service type, artisan name, or category
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-4" data-testid="location-search-section">
@@ -125,7 +167,8 @@ export default function LandingPage() {
                     <p className="text-sm text-muted-foreground">Searching for: <span className="font-semibold text-foreground text-base">{keyword}</span></p>
                   </div>
                   <div className="flex flex-col md:flex-row gap-4">
-                    <div className="flex-1">
+                    <div className="flex-1 relative">
+                      <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                       <Input
                         data-testid="search-location-input"
                         placeholder="Enter your location (e.g., Abuja, Lagos, Port Harcourt)"
@@ -136,7 +179,8 @@ export default function LandingPage() {
                         }}
                         onKeyPress={(e) => e.key === 'Enter' && handleLocationSearch()}
                         disabled={useGPS}
-                        className="h-16 text-lg px-6 border-2 border-gray-200 focus:border-primary rounded-2xl shadow-sm"
+                        className="h-14 md:h-16 text-base md:text-lg pl-12 pr-6 border-2 border-gray-200 focus:border-primary rounded-2xl shadow-sm text-gray-900 placeholder:text-gray-400"
+                        style={{ color: useGPS ? '#16a34a' : '#1a1a1a', caretColor: '#2563eb' }}
                       />
                     </div>
                     <Button
@@ -144,18 +188,19 @@ export default function LandingPage() {
                       onClick={requestLocation}
                       size="lg"
                       variant="outline"
-                      className="h-16 px-6 border-2 border-primary text-primary hover:bg-primary/5 rounded-2xl"
+                      className={`h-14 md:h-16 px-6 border-2 rounded-2xl ${useGPS ? 'border-success text-success bg-success/5' : 'border-primary text-primary hover:bg-primary/5'}`}
                     >
                       <Navigation className="w-5 h-5 mr-2" />
-                      Use GPS
+                      {useGPS ? 'GPS Active' : 'Use GPS'}
                     </Button>
                     <Button
                       data-testid="search-location-button"
                       onClick={handleLocationSearch}
                       size="lg"
-                      className="h-16 px-10 bg-destructive hover:bg-destructive/90 text-white text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all"
+                      className="h-14 md:h-16 px-8 md:px-10 bg-destructive hover:bg-destructive/90 text-white text-base md:text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all"
                     >
                       Find Vendors
+                      <ArrowRight className="w-5 h-5 ml-2" />
                     </Button>
                   </div>
                   <button
@@ -168,9 +213,10 @@ export default function LandingPage() {
               )}
             </div>
             
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-sm text-white/80">
-              <span>Popular searches:</span>
-              {['Barber', 'Plumber', 'Web Developer', 'Catering'].map((term) => (
+            {/* Popular Searches */}
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm text-white/80">
+              <span>Popular:</span>
+              {['Barber', 'Plumber', 'Electrician', 'Carpenter', 'Web Developer'].map((term) => (
                 <button
                   key={term}
                   onClick={() => {
@@ -187,16 +233,30 @@ export default function LandingPage() {
         </div>
       </div>
 
+      {/* Hero Slider */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
+        <HeroSlider />
+      </div>
+
+      {/* Stats Section */}
       <StatsSection />
 
+      {/* Service Categories */}
       <CollapsibleCategories onCategoryClick={handleCategoryClick} />
 
+      {/* Featured Vendors */}
       <FeaturedVendors />
 
+      {/* How It Works / Guides */}
       <HowItWorks />
 
+      {/* Get Started Section */}
+      <GetStartedSection />
+
+      {/* Testimonials */}
       <Testimonials />
 
+      {/* Vendor CTA */}
       <VendorCTA />
 
       <Footer />

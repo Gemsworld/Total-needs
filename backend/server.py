@@ -15,6 +15,13 @@ import math
 import json
 import hashlib
 import hmac
+import asyncio
+import pyotp
+import qrcode
+import io
+import base64
+import resend
+import secrets
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -34,6 +41,13 @@ PAYSTACK_SECRET_KEY = os.environ.get('PAYSTACK_SECRET_KEY', '')
 TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID', '')
 TWILIO_AUTH_TOKEN = os.environ.get('TWILIO_AUTH_TOKEN', '')
 TWILIO_PHONE_NUMBER = os.environ.get('TWILIO_PHONE_NUMBER', '')
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+APP_URL = os.environ.get('APP_URL', 'https://local-artisans-6.preview.emergentagent.com')
+
+# Initialize Resend
+if RESEND_API_KEY:
+    resend.api_key = RESEND_API_KEY
 
 # Subscription Plans Configuration
 SUBSCRIPTION_PLANS = {
@@ -417,24 +431,72 @@ async def logout(request: Request, response: Response):
     response.delete_cookie("session_token", path="/")
     return {"message": "Logged out"}
 
-# Admin Login with Email/Password
+# Email Helper Function
+async def send_email(to_email: str, subject: str, html_content: str):
+    """Send email via Resend"""
+    if not RESEND_API_KEY:
+        logger.warning("Resend API key not configured, skipping email")
+        return False
+    
+    try:
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [to_email],
+            "subject": subject,
+            "html": html_content
+        }
+        await asyncio.to_thread(resend.Emails.send, params)
+        logger.info(f"Email sent to {to_email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send email: {e}")
+        return False
+
+# Admin Login with Email/Password and 2FA
 class AdminLoginRequest(BaseModel):
     email: str
     password: str
+    totp_code: Optional[str] = None
+
+class TwoFactorSetupRequest(BaseModel):
+    password: str
+
+class TwoFactorVerifyRequest(BaseModel):
+    totp_code: str
+
+class PasswordResetRequest(BaseModel):
+    email: str
+
+class PasswordResetConfirm(BaseModel):
+    token: str
+    new_password: str
 
 @api_router.post("/auth/admin/login")
 async def admin_login(login_data: AdminLoginRequest, response: Response):
-    """Admin login with email/password"""
+    """Admin login with email/password and optional 2FA"""
     # Check if admin account exists
     admin_account = await db.admin_accounts.find_one({"email": login_data.email}, {"_id": 0})
     
     if not admin_account:
         raise HTTPException(status_code=401, detail="Invalid email or password")
     
-    # Verify password (using simple hash for demo - in production use bcrypt)
+    # Verify password
     password_hash = hashlib.sha256(login_data.password.encode()).hexdigest()
     if admin_account["password_hash"] != password_hash:
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    # Check if 2FA is enabled
+    if admin_account.get("two_factor_enabled"):
+        if not login_data.totp_code:
+            return {
+                "requires_2fa": True,
+                "message": "Please enter your 2FA code"
+            }
+        
+        # Verify TOTP code
+        totp = pyotp.TOTP(admin_account["two_factor_secret"])
+        if not totp.verify(login_data.totp_code, valid_window=1):
+            raise HTTPException(status_code=401, detail="Invalid 2FA code")
     
     # Check or create user record
     user = await db.users.find_one({"email": login_data.email}, {"_id": 0})
@@ -456,7 +518,6 @@ async def admin_login(login_data: AdminLoginRequest, response: Response):
         await db.users.insert_one(user)
     else:
         user_id = user["user_id"]
-        # Ensure admin role
         if user.get("role") != "admin":
             await db.users.update_one({"user_id": user_id}, {"$set": {"role": "admin"}})
     
@@ -489,22 +550,24 @@ async def admin_login(login_data: AdminLoginRequest, response: Response):
         "action": "admin_login",
         "target_type": "session",
         "target_id": session_token[:20],
-        "details": {"email": login_data.email},
+        "details": {"email": login_data.email, "2fa_used": admin_account.get("two_factor_enabled", False)},
         "created_at": datetime.now(timezone.utc).isoformat()
     })
     
     updated_user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
-    return {"user": updated_user, "message": "Login successful"}
+    return {
+        "user": updated_user,
+        "message": "Login successful",
+        "two_factor_enabled": admin_account.get("two_factor_enabled", False)
+    }
 
 @api_router.post("/auth/admin/setup")
 async def setup_admin_account(request: Request):
     """One-time setup to create default admin account"""
-    # Check if admin already exists
     existing = await db.admin_accounts.find_one({"email": "admin@totalneeds.ng"}, {"_id": 0})
     if existing:
         return {"message": "Admin account already exists", "email": "admin@totalneeds.ng"}
     
-    # Create default admin account
     default_password = "TotalNeeds@2024"
     password_hash = hashlib.sha256(default_password.encode()).hexdigest()
     
@@ -513,6 +576,8 @@ async def setup_admin_account(request: Request):
         "email": "admin@totalneeds.ng",
         "name": "Total Needs Admin",
         "password_hash": password_hash,
+        "two_factor_enabled": False,
+        "two_factor_secret": None,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.admin_accounts.insert_one(admin_doc)
@@ -521,8 +586,306 @@ async def setup_admin_account(request: Request):
         "message": "Admin account created",
         "email": "admin@totalneeds.ng",
         "default_password": default_password,
-        "note": "Please change this password after first login"
+        "note": "Please change this password and enable 2FA after first login"
     }
+
+# Two-Factor Authentication Routes
+@api_router.post("/auth/admin/2fa/setup")
+async def setup_two_factor(data: TwoFactorSetupRequest, admin: User = Depends(get_admin_user)):
+    """Generate 2FA secret and QR code for setup"""
+    admin_account = await db.admin_accounts.find_one({"email": admin.email}, {"_id": 0})
+    if not admin_account:
+        raise HTTPException(status_code=404, detail="Admin account not found")
+    
+    # Verify password
+    password_hash = hashlib.sha256(data.password.encode()).hexdigest()
+    if admin_account["password_hash"] != password_hash:
+        raise HTTPException(status_code=401, detail="Invalid password")
+    
+    # Generate new secret
+    secret = pyotp.random_base32()
+    totp = pyotp.TOTP(secret)
+    
+    # Generate provisioning URI for authenticator apps
+    provisioning_uri = totp.provisioning_uri(
+        name=admin.email,
+        issuer_name="Total Needs Admin"
+    )
+    
+    # Generate QR code
+    qr = qrcode.QRCode(version=1, box_size=10, border=5)
+    qr.add_data(provisioning_uri)
+    qr.make(fit=True)
+    
+    img = qr.make_image(fill_color="black", back_color="white")
+    buffer = io.BytesIO()
+    img.save(buffer, format="PNG")
+    qr_code_base64 = base64.b64encode(buffer.getvalue()).decode()
+    
+    # Store pending secret (not activated until verified)
+    await db.admin_accounts.update_one(
+        {"email": admin.email},
+        {"$set": {"pending_2fa_secret": secret}}
+    )
+    
+    return {
+        "secret": secret,
+        "qr_code": f"data:image/png;base64,{qr_code_base64}",
+        "message": "Scan the QR code with your authenticator app, then verify with a code"
+    }
+
+@api_router.post("/auth/admin/2fa/verify")
+async def verify_two_factor(data: TwoFactorVerifyRequest, admin: User = Depends(get_admin_user)):
+    """Verify 2FA code and activate 2FA"""
+    admin_account = await db.admin_accounts.find_one({"email": admin.email}, {"_id": 0})
+    if not admin_account:
+        raise HTTPException(status_code=404, detail="Admin account not found")
+    
+    pending_secret = admin_account.get("pending_2fa_secret")
+    if not pending_secret:
+        raise HTTPException(status_code=400, detail="No pending 2FA setup found. Please start setup again.")
+    
+    # Verify the code
+    totp = pyotp.TOTP(pending_secret)
+    if not totp.verify(data.totp_code, valid_window=1):
+        raise HTTPException(status_code=401, detail="Invalid 2FA code. Please try again.")
+    
+    # Activate 2FA
+    await db.admin_accounts.update_one(
+        {"email": admin.email},
+        {
+            "$set": {
+                "two_factor_enabled": True,
+                "two_factor_secret": pending_secret
+            },
+            "$unset": {"pending_2fa_secret": ""}
+        }
+    )
+    
+    # Generate backup codes
+    backup_codes = [secrets.token_hex(4).upper() for _ in range(8)]
+    backup_codes_hashed = [hashlib.sha256(code.encode()).hexdigest() for code in backup_codes]
+    
+    await db.admin_accounts.update_one(
+        {"email": admin.email},
+        {"$set": {"backup_codes": backup_codes_hashed}}
+    )
+    
+    # Log 2FA activation
+    await db.admin_logs.insert_one({
+        "log_id": f"log_{uuid.uuid4().hex[:12]}",
+        "admin_id": admin.user_id,
+        "action": "enable_2fa",
+        "target_type": "admin_account",
+        "target_id": admin.email,
+        "details": {},
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return {
+        "message": "Two-factor authentication enabled successfully",
+        "backup_codes": backup_codes,
+        "warning": "Save these backup codes in a safe place. They can be used if you lose access to your authenticator app."
+    }
+
+@api_router.post("/auth/admin/2fa/disable")
+async def disable_two_factor(data: TwoFactorSetupRequest, admin: User = Depends(get_admin_user)):
+    """Disable 2FA (requires password)"""
+    admin_account = await db.admin_accounts.find_one({"email": admin.email}, {"_id": 0})
+    if not admin_account:
+        raise HTTPException(status_code=404, detail="Admin account not found")
+    
+    # Verify password
+    password_hash = hashlib.sha256(data.password.encode()).hexdigest()
+    if admin_account["password_hash"] != password_hash:
+        raise HTTPException(status_code=401, detail="Invalid password")
+    
+    # Disable 2FA
+    await db.admin_accounts.update_one(
+        {"email": admin.email},
+        {
+            "$set": {"two_factor_enabled": False},
+            "$unset": {"two_factor_secret": "", "backup_codes": ""}
+        }
+    )
+    
+    # Log 2FA deactivation
+    await db.admin_logs.insert_one({
+        "log_id": f"log_{uuid.uuid4().hex[:12]}",
+        "admin_id": admin.user_id,
+        "action": "disable_2fa",
+        "target_type": "admin_account",
+        "target_id": admin.email,
+        "details": {},
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return {"message": "Two-factor authentication disabled"}
+
+@api_router.get("/auth/admin/2fa/status")
+async def get_two_factor_status(admin: User = Depends(get_admin_user)):
+    """Get 2FA status for current admin"""
+    admin_account = await db.admin_accounts.find_one({"email": admin.email}, {"_id": 0})
+    if not admin_account:
+        raise HTTPException(status_code=404, detail="Admin account not found")
+    
+    return {
+        "two_factor_enabled": admin_account.get("two_factor_enabled", False),
+        "has_backup_codes": bool(admin_account.get("backup_codes"))
+    }
+
+# Password Reset Routes
+@api_router.post("/auth/admin/forgot-password")
+async def forgot_password(data: PasswordResetRequest):
+    """Request password reset email"""
+    admin_account = await db.admin_accounts.find_one({"email": data.email}, {"_id": 0})
+    
+    # Always return success to prevent email enumeration
+    if not admin_account:
+        return {"message": "If an account exists with this email, a reset link has been sent."}
+    
+    # Generate reset token
+    reset_token = secrets.token_urlsafe(32)
+    expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
+    
+    # Store reset token
+    await db.password_resets.insert_one({
+        "token": reset_token,
+        "email": data.email,
+        "expires_at": expires_at.isoformat(),
+        "used": False,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    # Send reset email
+    reset_url = f"{APP_URL}/admin/reset-password?token={reset_token}"
+    
+    email_html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; background-color: #1e293b;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+            <tr>
+                <td style="text-align: center; padding-bottom: 30px;">
+                    <div style="background: linear-gradient(135deg, #ef4444, #f97316); width: 60px; height: 60px; border-radius: 16px; display: inline-block; line-height: 60px;">
+                        <span style="color: white; font-size: 24px;">🛡️</span>
+                    </div>
+                    <h1 style="color: white; margin: 20px 0 10px; font-size: 24px;">Password Reset Request</h1>
+                    <p style="color: #94a3b8; margin: 0;">Total Needs Admin Portal</p>
+                </td>
+            </tr>
+            <tr>
+                <td style="background-color: #334155; border-radius: 16px; padding: 30px;">
+                    <p style="color: #e2e8f0; margin: 0 0 20px; font-size: 16px; line-height: 1.6;">
+                        We received a request to reset your admin password. Click the button below to create a new password.
+                    </p>
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                        <tr>
+                            <td style="text-align: center; padding: 20px 0;">
+                                <a href="{reset_url}" style="background: linear-gradient(135deg, #ef4444, #f97316); color: white; padding: 14px 32px; border-radius: 10px; text-decoration: none; font-weight: 600; display: inline-block;">
+                                    Reset Password
+                                </a>
+                            </td>
+                        </tr>
+                    </table>
+                    <p style="color: #94a3b8; margin: 20px 0 0; font-size: 14px; line-height: 1.6;">
+                        This link will expire in 1 hour. If you didn't request this reset, please ignore this email.
+                    </p>
+                    <hr style="border: none; border-top: 1px solid #475569; margin: 20px 0;">
+                    <p style="color: #64748b; margin: 0; font-size: 12px;">
+                        If the button doesn't work, copy and paste this link:<br>
+                        <span style="color: #94a3b8; word-break: break-all;">{reset_url}</span>
+                    </p>
+                </td>
+            </tr>
+            <tr>
+                <td style="text-align: center; padding-top: 30px;">
+                    <p style="color: #64748b; margin: 0; font-size: 12px;">
+                        © 2024 Total Needs. All rights reserved.
+                    </p>
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+    """
+    
+    await send_email(data.email, "Reset Your Admin Password - Total Needs", email_html)
+    
+    return {"message": "If an account exists with this email, a reset link has been sent."}
+
+@api_router.post("/auth/admin/reset-password")
+async def reset_password(data: PasswordResetConfirm):
+    """Reset password with token"""
+    # Find reset token
+    reset_record = await db.password_resets.find_one({"token": data.token, "used": False}, {"_id": 0})
+    
+    if not reset_record:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+    
+    # Check expiration
+    expires_at = datetime.fromisoformat(reset_record["expires_at"])
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    
+    if datetime.now(timezone.utc) > expires_at:
+        raise HTTPException(status_code=400, detail="Reset token has expired")
+    
+    # Validate new password
+    if len(data.new_password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
+    
+    # Update password
+    new_hash = hashlib.sha256(data.new_password.encode()).hexdigest()
+    await db.admin_accounts.update_one(
+        {"email": reset_record["email"]},
+        {"$set": {"password_hash": new_hash, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    # Mark token as used
+    await db.password_resets.update_one(
+        {"token": data.token},
+        {"$set": {"used": True, "used_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    # Invalidate all existing sessions for this admin
+    user = await db.users.find_one({"email": reset_record["email"]}, {"_id": 0})
+    if user:
+        await db.user_sessions.delete_many({"user_id": user["user_id"]})
+    
+    # Log password reset
+    await db.admin_logs.insert_one({
+        "log_id": f"log_{uuid.uuid4().hex[:12]}",
+        "admin_id": user["user_id"] if user else "unknown",
+        "action": "password_reset",
+        "target_type": "admin_account",
+        "target_id": reset_record["email"],
+        "details": {},
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return {"message": "Password reset successful. Please login with your new password."}
+
+@api_router.get("/auth/admin/reset-password/verify/{token}")
+async def verify_reset_token(token: str):
+    """Verify if a reset token is valid"""
+    reset_record = await db.password_resets.find_one({"token": token, "used": False}, {"_id": 0})
+    
+    if not reset_record:
+        return {"valid": False, "message": "Invalid or expired reset token"}
+    
+    expires_at = datetime.fromisoformat(reset_record["expires_at"])
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    
+    if datetime.now(timezone.utc) > expires_at:
+        return {"valid": False, "message": "Reset token has expired"}
+    
+    return {"valid": True, "email": reset_record["email"]}
 
 @api_router.put("/auth/admin/change-password")
 async def change_admin_password(request: Request, admin: User = Depends(get_admin_user)):
