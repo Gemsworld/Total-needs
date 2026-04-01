@@ -6,22 +6,19 @@ const slides = [
     id: 1,
     title: 'Find Trusted Local Professionals',
     subtitle: 'Connect with verified artisans and service providers in your area',
-    image: 'https://static.prod-images.emergentagent.com/jobs/c50e3df4-a6ad-4e82-95d9-0b39b82b1a78/images/033cd5c1f9f135545fae5ed4a29b85b2ea3e45671ffafddebe1b23266bd70891.png',
-    is3D: true,
+    image: 'https://images.unsplash.com/photo-1659904577828-85836db5a45f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1Mjh8MHwxfHNlYXJjaHwxfHxBZnJpY2FuJTIwYnVzaW5lc3MlMjBwcm9mZXNzaW9uYWxzJTIwTmlnZXJpYW4lMjB3b3JrZXJzfGVufDB8fHx8MTc3NTA0MTkxNHww&ixlib=rb-4.1.0&q=85',
   },
   {
     id: 2,
     title: 'Browse Verified Artisans',
     subtitle: 'All service providers are vetted for quality and reliability',
-    image: 'https://static.prod-images.emergentagent.com/jobs/c50e3df4-a6ad-4e82-95d9-0b39b82b1a78/images/c664cb7635ac98f55f9287144c7f168a945482eff1efd0a42d08d2bac7779ab8.png',
-    is3D: true,
+    image: 'https://images.unsplash.com/photo-1769636930047-4478f12cf430?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MjJ8MHwxfHNlYXJjaHwxfHxCbGFjayUyMHByb2Zlc3Npb25hbCUyMHBvcnRyYWl0JTIwZW50cmVwcmVuZXVyfGVufDB8fHx8MTc3NTA0MTkzMHww&ixlib=rb-4.1.0&q=85',
   },
   {
     id: 3,
     title: 'Hire Skilled Workers Securely',
     subtitle: 'Book services with confidence using our secure platform',
-    image: 'https://static.prod-images.emergentagent.com/jobs/c50e3df4-a6ad-4e82-95d9-0b39b82b1a78/images/6add0fa5c5dfed1dd49c0574a9b590e91186c2fd76ccaa99e281f15c59b6e5dc.png',
-    is3D: true,
+    image: 'https://images.pexels.com/photos/8837516/pexels-photo-8837516.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940',
   }
 ];
 
@@ -132,49 +129,40 @@ export default function HeroSlider() {
                     </div>
                   </div>
 
-                  {/* 3D Character/Image Area */}
+                  {/* Professional Image Area */}
                   <div className={`hidden lg:flex justify-center items-center transition-all duration-1000 delay-500 ${
                     index === currentSlide ? 'translate-x-0 opacity-100' : 'translate-x-20 opacity-0'
                   }`}>
-                    {/* 3D Floating Card with Character */}
+                    {/* Image Container with Gold Border */}
                     <div className="relative">
-                      {/* Animated Glow Ring */}
-                      <div className="absolute -inset-8 rounded-full opacity-30 animate-pulse"
+                      {/* Glow Effect */}
+                      <div className="absolute -inset-4 rounded-3xl opacity-40 blur-xl"
                            style={{ 
-                             background: 'radial-gradient(circle, rgba(218, 165, 32, 0.4) 0%, transparent 70%)',
+                             background: 'linear-gradient(135deg, #DAA520, #1a365d)',
                            }}></div>
                       
-                      {/* Main 3D Character Container */}
-                      <div className="relative w-80 h-80">
-                        {/* Gold ring border effect */}
-                        <div className="absolute inset-0 rounded-full"
-                             style={{
-                               background: 'conic-gradient(from 0deg, #DAA520, #FFD700, #B8860B, #DAA520)',
-                               padding: '4px',
-                               animation: 'spin 8s linear infinite',
-                             }}>
-                          <div className="w-full h-full rounded-full"
-                               style={{ background: 'linear-gradient(135deg, #0a1628 0%, #1a365d 100%)' }}></div>
-                        </div>
-                        
-                        {/* 3D Character Image */}
-                        <div className="absolute inset-4 flex items-center justify-center">
+                      {/* Gold Border Frame */}
+                      <div 
+                        className="relative w-72 h-80 rounded-3xl p-[3px]"
+                        style={{
+                          background: 'linear-gradient(145deg, #DAA520, #B8860B, #8B6914)',
+                          boxShadow: '0 20px 50px rgba(218, 165, 32, 0.3)',
+                        }}
+                      >
+                        <div className="w-full h-full rounded-[calc(1.5rem-3px)] overflow-hidden">
                           <img 
                             src={slide.image} 
                             alt={slide.title}
-                            className="w-full h-full object-contain drop-shadow-2xl"
-                            style={{
-                              filter: 'drop-shadow(0 20px 40px rgba(218, 165, 32, 0.3))',
-                            }}
+                            className="w-full h-full object-cover"
                           />
                         </div>
                       </div>
 
                       {/* Floating Gold Accent Elements */}
-                      <div className="absolute -top-4 -right-4 w-14 h-14 rounded-xl"
+                      <div className="absolute -top-3 -right-3 w-12 h-12 rounded-xl"
                            style={{ 
                              background: 'linear-gradient(145deg, #DAA520, #B8860B)',
-                             boxShadow: '0 8px 32px rgba(218, 165, 32, 0.4)',
+                             boxShadow: '0 8px 24px rgba(218, 165, 32, 0.4)',
                              animation: 'float 3s ease-in-out infinite',
                            }}>
                         <div className="w-full h-full rounded-xl flex items-center justify-center m-[2px]"
@@ -183,14 +171,14 @@ export default function HeroSlider() {
                                width: 'calc(100% - 4px)',
                                height: 'calc(100% - 4px)',
                              }}>
-                          <span className="text-xl" style={{ color: '#DAA520' }}>✓</span>
+                          <span className="text-lg" style={{ color: '#DAA520' }}>✓</span>
                         </div>
                       </div>
                       
-                      <div className="absolute -bottom-2 -left-6 w-12 h-12 rounded-lg"
+                      <div className="absolute -bottom-2 -left-4 w-10 h-10 rounded-lg"
                            style={{ 
                              background: 'linear-gradient(145deg, #FFD700, #DAA520)',
-                             boxShadow: '0 8px 32px rgba(218, 165, 32, 0.3)',
+                             boxShadow: '0 6px 20px rgba(218, 165, 32, 0.3)',
                              animation: 'float 4s ease-in-out infinite reverse',
                            }}>
                         <div className="w-full h-full rounded-lg flex items-center justify-center m-[2px]"
@@ -199,7 +187,7 @@ export default function HeroSlider() {
                                width: 'calc(100% - 4px)',
                                height: 'calc(100% - 4px)',
                              }}>
-                          <span className="text-lg" style={{ color: '#FFD700' }}>★</span>
+                          <span className="text-sm" style={{ color: '#FFD700' }}>★</span>
                         </div>
                       </div>
                     </div>
