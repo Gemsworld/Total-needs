@@ -78,28 +78,31 @@ export default function LandingPage() {
       <Navbar />
       
       {/* Hero Section */}
-      <div 
-        className="relative text-white overflow-hidden"
-        style={{
-          background: 'linear-gradient(135deg, #0a1628 0%, #1a365d 50%, #0f2847 100%)',
-        }}
-      >
-        {/* Futuristic Grid Pattern */}
-        <div className="absolute inset-0 opacity-10"
+      <div className="relative text-white overflow-hidden">
+        {/* Blue 3D Abstract Background Image */}
+        <div 
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: 'url(https://images.pexels.com/photos/12707786/pexels-photo-12707786.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940)',
+          }}
+        ></div>
+        {/* Dark blue overlay - reduced opacity */}
+        <div 
+          className="absolute inset-0"
+          style={{
+            background: 'linear-gradient(135deg, rgba(10, 22, 40, 0.85) 0%, rgba(26, 54, 93, 0.8) 50%, rgba(15, 40, 71, 0.85) 100%)',
+          }}
+        ></div>
+        
+        {/* Subtle Grid Pattern */}
+        <div className="absolute inset-0 opacity-5"
              style={{
                backgroundImage: `
-                 linear-gradient(rgba(218, 165, 32, 0.2) 1px, transparent 1px),
-                 linear-gradient(90deg, rgba(218, 165, 32, 0.2) 1px, transparent 1px)
+                 linear-gradient(rgba(218, 165, 32, 0.3) 1px, transparent 1px),
+                 linear-gradient(90deg, rgba(218, 165, 32, 0.3) 1px, transparent 1px)
                `,
                backgroundSize: '60px 60px',
              }}>
-        </div>
-        
-        {/* Glowing Orbs */}
-        <div className="absolute inset-0">
-          <div className="absolute top-20 left-20 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-20 right-20 w-96 h-96 rounded-full blur-3xl"
-               style={{ backgroundColor: 'rgba(218, 165, 32, 0.08)' }}></div>
         </div>
         
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 lg:py-32">

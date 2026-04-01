@@ -65,26 +65,22 @@ export default function HeroSlider() {
              background: 'linear-gradient(145deg, #DAA520, #B8860B, #8B6914)',
              padding: '4px',
            }}>
-        <div className="relative h-[400px] md:h-[500px] rounded-[calc(2rem-4px)] overflow-hidden"
-             style={{
-               background: 'linear-gradient(135deg, #0a1628 0%, #1a365d 50%, #0f2847 100%)',
-             }}>
-          
-          {/* Futuristic Grid Pattern Overlay */}
-          <div className="absolute inset-0 opacity-20"
-               style={{
-                 backgroundImage: `
-                   linear-gradient(rgba(218, 165, 32, 0.1) 1px, transparent 1px),
-                   linear-gradient(90deg, rgba(218, 165, 32, 0.1) 1px, transparent 1px)
-                 `,
-                 backgroundSize: '50px 50px',
-               }}>
-          </div>
-
-          {/* Glowing Orbs */}
-          <div className="absolute top-20 left-20 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-20 right-20 w-96 h-96 bg-gold-500/10 rounded-full blur-3xl"
-               style={{ backgroundColor: 'rgba(218, 165, 32, 0.1)' }}></div>
+        {/* Inner container with blue abstract background */}
+        <div className="relative h-[400px] md:h-[500px] rounded-[calc(2rem-4px)] overflow-hidden">
+          {/* Blue Abstract Background Image */}
+          <div 
+            className="absolute inset-0 bg-cover bg-center"
+            style={{
+              backgroundImage: 'url(https://images.unsplash.com/photo-1773983113805-ac6216147740?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNDR8MHwxfHNlYXJjaHwzfHxkYXJrJTIwYmx1ZSUyMGZ1dHVyaXN0aWMlMjB0ZWNobm9sb2d5JTIwYWJzdHJhY3QlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc3NTA0Mjg1M3ww&ixlib=rb-4.1.0&q=85)',
+            }}
+          ></div>
+          {/* Light overlay to blend but keep background visible */}
+          <div 
+            className="absolute inset-0"
+            style={{
+              background: 'linear-gradient(135deg, rgba(10, 22, 40, 0.5) 0%, rgba(26, 54, 93, 0.4) 50%, rgba(15, 40, 71, 0.5) 100%)',
+            }}
+          ></div>
 
           {/* Slides */}
           {slides.map((slide, index) => (

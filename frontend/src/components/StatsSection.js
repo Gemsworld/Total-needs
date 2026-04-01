@@ -42,43 +42,39 @@ export default function StatsSection() {
   return (
     <div 
       className="relative py-20 md:py-28 overflow-hidden"
-      style={{
-        background: 'linear-gradient(135deg, #0a1628 0%, #1a365d 50%, #0f2847 100%)',
-      }}
       data-testid="stats-section"
     >
-      {/* Futuristic Grid Pattern */}
-      <div className="absolute inset-0 opacity-10"
-           style={{
-             backgroundImage: `
-               linear-gradient(rgba(218, 165, 32, 0.2) 1px, transparent 1px),
-               linear-gradient(90deg, rgba(218, 165, 32, 0.2) 1px, transparent 1px)
-             `,
-             backgroundSize: '60px 60px',
-           }}>
-      </div>
-
-      {/* Glowing Orbs */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl"></div>
-      <div className="absolute bottom-0 right-1/4 w-80 h-80 rounded-full blur-3xl"
-           style={{ backgroundColor: 'rgba(218, 165, 32, 0.1)' }}></div>
+      {/* Green Abstract Background Image */}
+      <div 
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{
+          backgroundImage: 'url(https://images.pexels.com/photos/5200063/pexels-photo-5200063.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940)',
+        }}
+      ></div>
+      {/* Dark green overlay - keeps readability */}
+      <div 
+        className="absolute inset-0"
+        style={{
+          background: 'linear-gradient(135deg, rgba(0, 80, 40, 0.85) 0%, rgba(0, 100, 50, 0.8) 50%, rgba(0, 60, 30, 0.85) 100%)',
+        }}
+      ></div>
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center mb-16">
           <div className="inline-flex items-center px-5 py-2 rounded-full mb-6"
                style={{
-                 background: 'linear-gradient(135deg, rgba(218, 165, 32, 0.2), rgba(218, 165, 32, 0.1))',
-                 border: '1px solid rgba(218, 165, 32, 0.3)',
+                 background: 'linear-gradient(135deg, rgba(218, 165, 32, 0.3), rgba(218, 165, 32, 0.2))',
+                 border: '1px solid rgba(218, 165, 32, 0.5)',
                }}>
-            <span className="text-sm font-semibold" style={{ color: '#DAA520' }}>
+            <span className="text-sm font-semibold" style={{ color: '#FFD700' }}>
               Proven Track Record
             </span>
           </div>
           <h2 className="text-3xl md:text-5xl font-heading font-bold text-white mb-4">
             Trusted Across Nigeria
           </h2>
-          <p className="text-lg md:text-xl text-white/70">
+          <p className="text-lg md:text-xl text-white/80">
             The numbers speak for themselves
           </p>
         </div>
@@ -101,14 +97,14 @@ export default function StatsSection() {
                   className="rounded-3xl p-[3px] transition-all duration-500"
                   style={{
                     background: 'linear-gradient(145deg, #DAA520, #B8860B, #8B6914)',
-                    boxShadow: '0 10px 40px rgba(218, 165, 32, 0.15)',
+                    boxShadow: '0 10px 40px rgba(218, 165, 32, 0.25)',
                   }}
                 >
-                  {/* Inner Card */}
+                  {/* Inner Card - darker green for contrast */}
                   <div 
                     className="rounded-[calc(1.5rem-3px)] p-6 md:p-8 h-full"
                     style={{
-                      background: 'linear-gradient(135deg, #0f2847 0%, #1a365d 50%, #0a1628 100%)',
+                      background: 'linear-gradient(135deg, rgba(0, 50, 25, 0.95) 0%, rgba(0, 70, 35, 0.9) 50%, rgba(0, 40, 20, 0.95) 100%)',
                     }}
                   >
                     {/* Icon with Gold Accent */}
