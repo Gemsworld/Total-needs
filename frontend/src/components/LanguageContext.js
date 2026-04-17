@@ -347,8 +347,9 @@ export function LanguageProvider({ children }) {
     // Update on backend if logged in
     try {
       await axios.put(`${API}/users/language`, { language: lang }, { withCredentials: true });
-    } catch (error) {
-      // User might not be logged in, that's okay
+    } catch (err) {
+      // User might not be logged in, that's expected
+      console.debug('Language preference not saved to server:', err.message);
     }
   };
 

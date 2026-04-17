@@ -38,6 +38,7 @@ export function usePushNotifications() {
       setPermission(Notification.permission);
       checkSubscription();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const checkSubscription = useCallback(async () => {

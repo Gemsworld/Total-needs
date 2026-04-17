@@ -56,8 +56,9 @@ export default function VendorDetail() {
           try {
             const favRes = await axios.get(`${API}/user/favorites/${vendorId}/check`, { withCredentials: true });
             setIsFavorite(favRes.data.is_favorite);
-          } catch {
-            // Ignore error
+          } catch (err) {
+            // Silently handle favorites check failure - non-critical
+            console.debug('Favorites check skipped:', err.message);
           }
         }
       } catch (error) {

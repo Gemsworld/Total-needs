@@ -225,7 +225,7 @@ class Booking(BaseModel):
 
 class PushSubscription(BaseModel):
     endpoint: str
-    keys: dict
+    keys: Dict[str, str]
 
 class LanguageUpdate(BaseModel):
     language: str
@@ -568,7 +568,8 @@ async def setup_admin_account(request: Request):
     if existing:
         return {"message": "Admin account already exists", "email": "admin@totalneeds.ng"}
     
-    default_password = "TotalNeeds@2024"
+    # Use environment variable for default password, or generate a secure random one
+    default_password = os.environ.get('DEFAULT_ADMIN_PASSWORD', secrets.token_urlsafe(16))
     password_hash = hashlib.sha256(default_password.encode()).hexdigest()
     
     admin_doc = {
@@ -940,23 +941,6 @@ async def update_phone(request: Request, current_user: User = Depends(get_curren
         {"$set": {"phone": phone}}
     )
     return {"message": "Phone updated"}
-
-# Push Notification Routes
-@api_router.post("/push/subscribe")
-async def subscribe_push(subscription: PushSubscription, current_user: User = Depends(get_current_user)):
-    await db.users.update_one(
-        {"user_id": current_user.user_id},
-        {"$set": {"push_subscription": subscription.model_dump()}}
-    )
-    return {"message": "Push subscription saved"}
-
-@api_router.delete("/push/unsubscribe")
-async def unsubscribe_push(current_user: User = Depends(get_current_user)):
-    await db.users.update_one(
-        {"user_id": current_user.user_id},
-        {"$set": {"push_subscription": None}}
-    )
-    return {"message": "Push subscription removed"}
 
 # Vendor Routes
 @api_router.post("/vendors", response_model=VendorProfile)
@@ -1417,7 +1401,6 @@ async def create_booking(booking_data: BookingCreate, current_user: User = Depen
     
     # Send SMS to vendor
     if vendor_user and vendor_user.get("phone"):
-        lang = vendor_user.get("language", "en")
         message = f"New booking from {current_user.name} on {booking_data.date} at {booking_data.time}"
         await send_sms_notification(vendor_user["phone"], message)
     
@@ -1502,7 +1485,7 @@ async def get_vendor_analytics(vendor_id: str, current_user: User = Depends(get_
         raise HTTPException(status_code=403, detail="Not authorized")
     
     # Get analytics data
-    total_reviews = await db.reviews.count_documents({"vendor_id": vendor_id})
+    review_count = await db.reviews.count_documents({"vendor_id": vendor_id})
     total_messages = await db.messages.count_documents({
         "$or": [{"sender_id": current_user.user_id}, {"receiver_id": current_user.user_id}]
     })
@@ -1522,7 +1505,7 @@ async def get_vendor_analytics(vendor_id: str, current_user: User = Depends(get_
     return {
         "vendor_id": vendor_id,
         "rating": vendor.get("rating", 0),
-        "review_count": vendor.get("review_count", 0),
+        "review_count": review_count,
         "total_messages": total_messages,
         "total_bookings": total_bookings,
         "pending_bookings": pending_bookings,
@@ -1915,10 +1898,6 @@ async def check_admin_status(current_user: User = Depends(get_current_user)):
 # PUSH NOTIFICATIONS
 # =====================
 
-class PushSubscription(BaseModel):
-    endpoint: str
-    keys: Dict[str, str]
-
 @api_router.post("/push/subscribe")
 async def subscribe_push(subscription: PushSubscription, current_user: User = Depends(get_current_user)):
     """Subscribe to push notifications"""
@@ -2081,7 +2060,7 @@ async def check_favorite_status(vendor_id: str, current_user: User = Depends(get
         logger.error(f"Check favorite error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-class Booking(BaseModel):
+class UserBookingCreate(BaseModel):
     vendor_id: str
     vendor_name: str
     service_type: str
@@ -2090,7 +2069,7 @@ class Booking(BaseModel):
     notes: Optional[str] = None
 
 @api_router.post("/user/bookings")
-async def create_booking(booking: Booking, current_user: User = Depends(get_current_user)):
+async def create_user_booking(booking: UserBookingCreate, current_user: User = Depends(get_current_user)):
     """Create a new booking"""
     try:
         booking_doc = {

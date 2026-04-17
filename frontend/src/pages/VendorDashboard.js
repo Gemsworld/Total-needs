@@ -90,6 +90,7 @@ export default function VendorDashboard() {
 
   useEffect(() => {
     fetchVendorData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchVendorData = async () => {

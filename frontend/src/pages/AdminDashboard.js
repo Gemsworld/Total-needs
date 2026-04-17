@@ -41,36 +41,42 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     checkAdminAccess();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (isAdmin) {
       fetchStats();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin]);
 
   useEffect(() => {
     if (isAdmin && activeTab === 'verifications') {
       fetchVerifications();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, activeTab, verificationFilter, currentPage.verifications]);
 
   useEffect(() => {
     if (isAdmin && activeTab === 'vendors') {
       fetchVendors();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, activeTab, vendorSearch, currentPage.vendors]);
 
   useEffect(() => {
     if (isAdmin && activeTab === 'users') {
       fetchUsers();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, activeTab, userSearch, currentPage.users]);
 
   useEffect(() => {
     if (isAdmin && activeTab === 'logs') {
       fetchLogs();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, activeTab]);
 
   const checkAdminAccess = async () => {

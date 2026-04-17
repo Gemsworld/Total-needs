@@ -46,8 +46,8 @@ export default function ChatPage() {
           setOtherUser({ name: otherMsg.sender_name });
         }
       }
-    } catch (error) {
-      console.error('Error fetching messages:', error);
+    } catch (err) {
+      console.error('Error fetching messages:', err);
     }
   }, [otherUserId]);
 
@@ -60,7 +60,8 @@ export default function ChatPage() {
       try {
         const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
         return response.config?.headers?.Authorization?.split(' ')[1] || null;
-      } catch {
+      } catch (err) {
+        console.debug('Session token not available:', err.message);
         return null;
       }
     };
