@@ -16,6 +16,8 @@ import AdminDashboard from './pages/AdminDashboard';
 import AdminLogin from './pages/AdminLogin';
 import AdminForgotPassword from './pages/AdminForgotPassword';
 import AdminResetPassword from './pages/AdminResetPassword';
+import TermsOfUse from './pages/TermsOfUse';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 import { LanguageProvider } from './components/LanguageContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -99,6 +101,8 @@ function AppRouter() {
       <Route path="/admin/reset-password" element={<AdminResetPassword />} />
       <Route path="/search" element={<SearchResults />} />
       <Route path="/vendor/:vendorId" element={<VendorDetail />} />
+      <Route path="/terms-of-use" element={<TermsOfUse />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route
         path="/dashboard"
         element={

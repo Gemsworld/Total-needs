@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Facebook, Twitter, Instagram, Mail, Send } from 'lucide-react';
 import Logo from './Logo';
 import { Button } from './ui/button';
@@ -84,9 +85,9 @@ export default function Footer() {
         <div className="border-t border-slate-800 pt-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-400">
             <div className="flex flex-wrap gap-4">
-              <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
-              <a href="#" className="hover:text-white transition-colors">Cookie Policy</a>
+              <Link to="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link>
+              <Link to="/terms-of-use" className="hover:text-white transition-colors">Terms of Use</Link>
+              <a href="mailto:Info@totalneeds.app" className="hover:text-white transition-colors">Contact Us</a>
             </div>
             <div className="text-center md:text-right">
               <p>&copy; 2026 Total Needs. All rights reserved.</p>
